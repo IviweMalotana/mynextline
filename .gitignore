@@ -1,0 +1,19 @@
+node_modules/
+.next/
+out/
+build/
+dist/
+*.log
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+.DS_Store
+.vercel
+*.db
+*.db-journal
+prisma/*.db
+
+# Local design screenshots
+.shots/
+build.log
