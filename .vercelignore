@@ -1,0 +1,5 @@
+tools
+.shots
+build.log
+*.db
+prisma/*.db

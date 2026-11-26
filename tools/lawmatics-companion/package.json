@@ -1,0 +1,19 @@
+﻿{
+  "name": "lawmatics-companion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local Playwright companion for Lawmatics CRM automation",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs",
+    "cli": "node cli.mjs",
+    "setup": "npx playwright install chromium"
+  },
+  "bin": {
+    "laurel": "cli.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.48.0",
+    "ws": "^8.18.0"
+  }
+}

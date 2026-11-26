@@ -36,6 +36,10 @@ call copilot in the BDP admin panel. The law-firm intake, Lawmatics sync, legal
 playbooks and live call capture are deliberately not part of this app. Sales
 Assist is a general company-knowledge assistant for sales conversations.
 
+The old Lawmatics companion is kept under `tools/lawmatics-companion` for
+reference only. It depends on the Laurel API that was removed from BDP, so it is
+archived and excluded from the build and both deploy targets.
+
 ## Stack
 
 - Next.js 14 App Router, TypeScript, React Server Components and server actions
