@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
-import { features } from "@/lib/env";
+import { usageState } from "@/lib/billing";
+import { planFor } from "@/lib/plans";
 import { UploadForm } from "@/components/UploadForm";
 
 export const dynamic = "force-dynamic";
@@ -12,30 +13,32 @@ function ago(date: Date): string {
   if (mins < 60) return `${mins}m ago`;
   const hours = Math.round(mins / 60);
   if (hours < 24) return `${hours}h ago`;
-  const days = Math.round(hours / 24);
-  return `${days}d ago`;
+  return `${Math.round(hours / 24)}d ago`;
 }
 
 export default async function Dashboard() {
   const user = await requireUser();
 
-  const [documents, chunks, sessions, recentDocs, recentSessions] = await Promise.all([
+  const [company, documents, calls, recentCalls, recentDocs] = await Promise.all([
+    db.company.findUnique({ where: { id: user.companyId } }),
     db.document.count({ where: { companyId: user.companyId, status: "ready" } }),
-    db.documentChunk.count({ where: { companyId: user.companyId } }),
-    db.session.count({ where: { companyId: user.companyId } }),
+    db.session.count({ where: { companyId: user.companyId, mode: "coach" } }),
+    db.session.findMany({
+      where: { companyId: user.companyId, mode: "coach" },
+      orderBy: { createdAt: "desc" },
+      take: 4,
+    }),
     db.document.findMany({
       where: { companyId: user.companyId },
       orderBy: { createdAt: "desc" },
       take: 4,
       select: { id: true, name: true, chunkCount: true, createdAt: true },
     }),
-    db.session.findMany({
-      where: { companyId: user.companyId },
-      orderBy: { updatedAt: "desc" },
-      take: 4,
-      include: { _count: { select: { messages: true } } },
-    }),
   ]);
+
+  if (!company) return null;
+  const usage = usageState(company);
+  const plan = planFor(company.plan);
 
   return (
     <div>
@@ -44,48 +47,49 @@ export default async function Dashboard() {
           <h1>Good to see you, {user.name?.split(" ")[0] || "there"}.</h1>
           <p>
             {documents === 0
-              ? "Start by uploading one document. Then ask a real customer question."
-              : "Ask the customer's question and get an answer grounded in your files."}
+              ? "Upload what you sell first. The coach reads it before the call."
+              : "Start a call and the next line appears as the client speaks."}
           </p>
         </div>
-        <div className="page-actions">
-          <Link href="/app/documents" className="btn secondary small">
-            Upload documents
-          </Link>
-          <Link href="/app/sessions" className="btn small">
-            New conversation
-          </Link>
-        </div>
+        <Link href="/app/coach" className="btn">
+          Start a call
+        </Link>
       </div>
+
+      {company.plan === "trial" && (
+        <div className="notice" style={{ marginBottom: 16 }}>
+          Free trial · {usage.remaining} of {usage.limit} minutes left
+          {company.trialEndsAt
+            ? ` · ends ${company.trialEndsAt.toLocaleDateString("en-GB")}`
+            : ""}
+          . <Link href="/app/billing" className="btn-link">See plans</Link>
+        </div>
+      )}
 
       <div className="stat-grid">
         <div className="stat-card">
-          <div className="stat-label">Documents</div>
-          <div className="stat-value">{documents}</div>
-          <div className="stat-sub">{chunks} indexed passages</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Conversations</div>
-          <div className="stat-value">{sessions}</div>
-          <div className="stat-sub">Customer questions with history</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Answer mode</div>
-          <div className="stat-value" style={{ fontSize: 18, letterSpacing: "-0.02em" }}>
-            {features.ai ? "AI, with citations" : "Extractive"}
-          </div>
+          <div className="stat-label">Minutes left</div>
+          <div className="stat-value">{usage.remaining}</div>
           <div className="stat-sub">
-            {features.ai
-              ? "Uses your configured model and your files"
-              : "Returns the best passages. Add a model key for written answers."}
+            {usage.used} of {usage.limit} used · {plan.name}
           </div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Calls coached</div>
+          <div className="stat-value">{calls}</div>
+          <div className="stat-sub">Transcripts kept</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Company files</div>
+          <div className="stat-value">{documents}</div>
+          <div className="stat-sub">Pricing, objections, product facts</div>
         </div>
       </div>
 
       {documents === 0 ? (
         <div className="panel">
           <div className="panel-head">
-            <h2>Add your first document</h2>
+            <h2>Add your first file</h2>
             <span className="badge accent">Step 1</span>
           </div>
           <div className="panel-body">
@@ -95,7 +99,7 @@ export default async function Dashboard() {
       ) : (
         <div className="panel">
           <div className="panel-head">
-            <h2>Recent documents</h2>
+            <h2>Recent files</h2>
             <Link href="/app/documents" className="btn-link">
               View all
             </Link>
@@ -111,7 +115,7 @@ export default async function Dashboard() {
                       {doc.chunkCount} passages · added {ago(doc.createdAt)}
                     </span>
                   </span>
-                  <span className="badge accent">Indexed</span>
+                  <span className="badge accent">Ready</span>
                 </Link>
               ))}
             </div>
@@ -121,36 +125,39 @@ export default async function Dashboard() {
 
       <div className="panel">
         <div className="panel-head">
-          <h2>Recent conversations</h2>
+          <h2>Recent calls</h2>
           <Link href="/app/sessions" className="btn-link">
             View all
           </Link>
         </div>
         <div className="panel-body tight">
-          {recentSessions.length === 0 ? (
+          {recentCalls.length === 0 ? (
             <div style={{ padding: 18 }}>
               <div className="empty">
-                No conversations yet.{" "}
-                <Link href="/app/sessions" className="btn-link">
+                No calls yet.{" "}
+                <Link href="/app/coach" className="btn-link">
                   Start one
                 </Link>{" "}
-                with the next question a customer asks you.
+                with the next client conversation.
               </div>
             </div>
           ) : (
             <div className="row-list">
-              {recentSessions.map((session) => (
+              {recentCalls.map((session) => (
                 <Link
                   key={session.id}
                   href={`/app/sessions/${session.id}`}
                   className="row-item"
                 >
-                  <span className="doc-icon">Q</span>
+                  <span className="doc-icon">C</span>
                   <span className="row-main">
                     <span className="row-title">{session.title}</span>
                     <span className="row-sub">
-                      {session.customerName ?? "No customer named"} ·{" "}
-                      {session._count.messages} messages · {ago(session.updatedAt)}
+                      {session.customerName ?? "No client named"} ·{" "}
+                      {session.durationSeconds
+                        ? `${Math.ceil(session.durationSeconds / 60)} min`
+                        : "in progress"}{" "}
+                      · {ago(session.createdAt)}
                     </span>
                   </span>
                   <span className="btn-link">Open</span>

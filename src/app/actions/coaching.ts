@@ -1,0 +1,38 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { requireUser } from "@/lib/guards";
+import { usageState } from "@/lib/billing";
+import { ensurePlaybook } from "@/lib/coaching/playbook";
+
+/** Start a live coaching call. Blocked when the plan has no minutes left. */
+export async function startCoaching(formData: FormData): Promise<void> {
+  const user = await requireUser();
+  const company = await db.company.findUnique({ where: { id: user.companyId } });
+  if (!company) redirect("/login");
+
+  const state = usageState(company);
+  if (state.blocked) redirect("/app/billing?limit=1");
+
+  const customerName = String(formData.get("customerName") ?? "").trim() || null;
+  const title =
+    String(formData.get("title") ?? "").trim() ||
+    `${customerName ? `${customerName} · ` : ""}Call ${new Date().toLocaleDateString("en-GB", {
+      day: "numeric",
+      month: "short",
+    })}`;
+
+  await ensurePlaybook(user.companyId);
+
+  const session = await db.session.create({
+    data: {
+      companyId: user.companyId,
+      title,
+      customerName,
+      mode: "coach",
+    },
+  });
+
+  redirect(`/app/coach/${session.id}`);
+}

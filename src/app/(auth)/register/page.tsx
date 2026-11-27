@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useFormState } from "react-dom";
@@ -12,12 +12,12 @@ export default function RegisterPage() {
     <div className="auth-page">
       <div className="auth-panel">
         <Link href="/" className="brand auth-brand">
-          <span className="brand-mark" aria-hidden>⌁</span> Sales Assist
+          <span className="brand-mark" aria-hidden>âŒ</span> Sales Assist
         </Link>
 
         <div className="auth-heading">
           <h1>Create your workspace</h1>
-          <p>You will be the owner. Upload your first document in under a minute.</p>
+          <p>14 days free, 60 coached minutes, no card. You will be the owner.</p>
         </div>
 
         <div className="auth-card">
@@ -36,7 +36,7 @@ export default function RegisterPage() {
             </div>
             <div className="field">
               <label htmlFor="password">Password</label>
-              <input id="password" name="password" type="password" placeholder="At least 8 characters" autoComplete="new-password" required />
+              <input id="password" name="password" type="password" placeholder="At least 10 characters" minLength={10} autoComplete="new-password" required />
             </div>
             {state?.error && <div className="error">{state.error}</div>}
             <SubmitButton pendingText="Creating...">Create workspace</SubmitButton>

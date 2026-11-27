@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { db } from "./db";
 import { chunkText } from "./files";
+import { ensurePlaybook } from "./coaching/playbook";
 
 export const DEMO = {
   email: "ada@northwind.test",
@@ -216,6 +217,91 @@ export async function seedDemoWorkspace(): Promise<boolean> {
         "Harbour wants to know where the data is hosted, what encryption is used, and whether we can support SAML and SCIM.",
     },
   });
+
+  // A coached call, so the demo shows the live product rather than only Q&A.
+  const coach = await db.session.create({
+    data: {
+      companyId,
+      title: "Renewal call · Acme",
+      customerName: "Jordan at Acme Studios",
+      mode: "coach",
+      durationSeconds: 19 * 60,
+      endedAt: new Date(),
+    },
+  });
+
+  await db.message.createMany({
+    data: [
+      {
+        sessionId: coach.id,
+        role: "client",
+        content:
+          "We are losing deals at the proposal stage. The team sends the deck, then nothing happens for two weeks.",
+      },
+      {
+        sessionId: coach.id,
+        role: "assistant",
+        content: JSON.stringify({
+          cues: [
+            {
+              kind: "ask",
+              title: "Quantify the leak",
+              say: "How many proposals went quiet last quarter, and what was that worth?",
+              why: "Put a number on the problem before discussing the fix.",
+            },
+          ],
+        }),
+      },
+      {
+        sessionId: coach.id,
+        role: "client",
+        content:
+          "Maybe six. It is a lot. But honestly the price is the thing they push back on.",
+      },
+      {
+        sessionId: coach.id,
+        role: "assistant",
+        content: JSON.stringify({
+          cues: [
+            {
+              kind: "objection",
+              title: "Price objection",
+              say: "Compared with what? And what would it need to be worth for you?",
+              why: "Find the reference point before defending the number.",
+            },
+            {
+              kind: "ask",
+              title: "Isolate the real blocker",
+              say: "If price were not a factor, would this be the right fit?",
+              why: "Separate a budget objection from a fit objection.",
+            },
+          ],
+        }),
+      },
+      {
+        sessionId: coach.id,
+        role: "client",
+        content:
+          "Yes, it would. I just need to take it to my partner before we commit.",
+      },
+      {
+        sessionId: coach.id,
+        role: "assistant",
+        content: JSON.stringify({
+          cues: [
+            {
+              kind: "close",
+              title: "Prepare the internal pitch",
+              say: "What will they ask you when you take this to them?",
+              why: "Handle the partner's objection before the call with them.",
+            },
+          ],
+        }),
+      },
+    ],
+  });
+
+  await ensurePlaybook(companyId);
 
   return true;
 }

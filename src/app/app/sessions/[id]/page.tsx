@@ -7,34 +7,20 @@ import { deleteSession } from "@/app/actions/sessions";
 
 export const dynamic = "force-dynamic";
 
-interface Citation {
-  chunkId?: string;
-  documentId?: string;
-  documentName?: string;
-  text?: string;
+interface Cue {
+  kind?: string;
+  title?: string;
+  say?: string;
+  why?: string;
 }
 
-function parseCitations(raw: string): Citation[] {
+function parseCues(raw: string): Cue[] | null {
   try {
-    const value = JSON.parse(raw);
-    return Array.isArray(value) ? value : [];
+    const value = JSON.parse(raw) as { cues?: Cue[] };
+    return Array.isArray(value.cues) ? value.cues : null;
   } catch {
-    return [];
+    return null;
   }
-}
-
-/** Citations are excerpts, not documents. Strip Markdown noise for reading. */
-function cleanSource(text: string): string {
-  return text
-    .replace(/^#{1,6}\s*/gm, "")
-    .replace(/^[-*]\s*/gm, "")
-    .replace(/\n+/g, " ")
-    .replace(/\s{2,}/g, " ")
-    .trim();
-}
-
-function cleanAnswer(text: string): string {
-  return text.replace(/(^|\n)_([^_]+)_/g, "$1$2");
 }
 
 export default async function SessionPage({
@@ -49,62 +35,85 @@ export default async function SessionPage({
   });
   if (!session) notFound();
 
+  const isCoach = session.mode === "coach";
+
   return (
     <div>
       <div className="page-head">
         <div>
-          <Link
-            href="/app/sessions"
-            style={{ color: "var(--muted)", fontSize: 12 }}
-          >
-            ← Conversations
+          <Link href="/app/sessions" className="btn-link">
+            ← Calls
           </Link>
           <h1 style={{ marginTop: 6 }}>{session.title}</h1>
           <p>
-            {session.customerName ?? "No customer named"} ·{" "}
-            {session.messages.length} messages
+            {session.customerName ?? "No client named"} ·{" "}
+            {session.durationSeconds
+              ? `${Math.ceil(session.durationSeconds / 60)} minutes`
+              : "no duration"}{" "}
+            · {session.messages.length} lines
           </p>
         </div>
-        <div className="page-actions">
+        <div className="row" style={{ gap: 8 }}>
+          <a className="btn secondary small" href={`/api/sessions/${session.id}/transcript`}>
+            Download transcript
+          </a>
           <form action={deleteSession}>
             <input type="hidden" name="id" value={session.id} />
             <button className="btn danger small" type="submit">
-              Delete conversation
+              Delete
             </button>
           </form>
         </div>
       </div>
 
-      <div className="panel" style={{ overflow: "visible" }}>
-        <div className="thread">
+      {isCoach ? (
+        <div className="coach-transcript">
           {session.messages.length === 0 && (
-            <div className="empty" style={{ width: "100%" }}>
-              <strong style={{ display: "block", marginBottom: 6, color: "var(--ink)" }}>
-                Ask the first question.
-              </strong>
-              Paste the customer&apos;s message below. Sales Assist will answer from
-              your uploaded files and show which passages it used.
-              <div
-                style={{
-                  marginTop: 14,
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: 8,
-                  justifyContent: "center",
-                  color: "var(--muted)",
-                  fontSize: 12,
-                }}
-              >
-                <span className="file-chip">What does the implementation fee cover?</span>
-                <span className="file-chip">Where is the data hosted?</span>
-                <span className="file-chip">What is the support SLA?</span>
-              </div>
+            <div className="empty">
+              This call has no transcript. Start a new call and speak, or type the
+              client's lines.
             </div>
           )}
 
           {session.messages.map((message) => {
-            const citations = parseCitations(message.citations);
+            if (message.role === "client") {
+              return (
+                <div key={message.id} className="transcript-line">
+                  <span className="coach-who">
+                    {message.createdAt.toLocaleTimeString("en-GB", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                  <p>{message.content}</p>
+                </div>
+              );
+            }
+
+            const cues = parseCues(message.content);
+            if (!cues) return null;
             return (
+              <div key={message.id} className="transcript-cues">
+                {cues.map((cue, i) => (
+                  <article key={i} className="cue">
+                    <div className="cue-top">
+                      <span className={`cue-kind ${cue.kind ?? "note"}`}>
+                        {cue.kind ?? "note"}
+                      </span>
+                      <strong>{cue.title ?? "Next move"}</strong>
+                    </div>
+                    <p className="cue-say">{cue.say}</p>
+                    {cue.why && <p className="cue-why">{cue.why}</p>}
+                  </article>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="panel">
+          <div className="thread">
+            {session.messages.map((message) => (
               <div
                 key={message.id}
                 className={`msg ${message.role === "user" ? "user" : "assistant"}`}
@@ -116,34 +125,15 @@ export default async function SessionPage({
                   <div className="msg-name">
                     {message.role === "user" ? "You" : "Sales Assist"}
                   </div>
-                  <div className="bubble">{cleanAnswer(message.content)}</div>
-                  {message.role === "assistant" && citations.length > 0 && (
-                    <div className="citations">
-                      {citations.map((citation, index) => (
-                        <div className="citation" key={citation.chunkId ?? index}>
-                          <div className="citation-head">
-                            <span>[{index + 1}]</span>
-                            {citation.documentName ?? "Source"}
-                          </div>
-                          {citation.text && (
-                            <div className="citation-text">
-                              {cleanSource(citation.text).slice(0, 360)}
-                              {cleanSource(citation.text).length > 360 ? "..." : ""}
-                            </div>
-                          )}
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <div className="bubble">{message.content}</div>
                 </div>
               </div>
-            );
-          })}
-          <div id="latest" />
+            ))}
+            <div id="latest" />
+          </div>
+          <AskForm sessionId={session.id} />
         </div>
-
-        <AskForm sessionId={session.id} />
-      </div>
+      )}
     </div>
   );
 }

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { chunkText, extractText, normalizeText } from "@/lib/files";
+import { planFor } from "@/lib/plans";
 
 export type DocumentState = { error?: string; ok?: boolean } | undefined;
 
@@ -21,6 +22,17 @@ export async function uploadDocument(
   }
   if (file.size > MAX_BYTES) {
     return { error: "That file is over 12 MB. Split it or upload the relevant section." };
+  }
+
+  const [company, existing] = await Promise.all([
+    db.company.findUnique({ where: { id: user.companyId }, select: { plan: true } }),
+    db.document.count({ where: { companyId: user.companyId } }),
+  ]);
+  const plan = planFor(company?.plan);
+  if (existing >= plan.documents) {
+    return {
+      error: `Your ${plan.name} plan includes ${plan.documents} files. Remove one, or upgrade in Plan & usage.`,
+    };
   }
 
   try {

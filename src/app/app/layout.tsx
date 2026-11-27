@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { requireUser } from "@/lib/guards";
+import { isPlatformAdmin } from "@/lib/platform";
 import { AppShell } from "@/components/AppShell";
 import { Sidebar } from "@/components/Sidebar";
 
@@ -14,6 +15,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <Sidebar
           companyName={user.companyName}
           user={{ name: user.name, email: user.email }}
+          isAdmin={isPlatformAdmin(user.email)}
         />
       }
     >

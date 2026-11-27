@@ -8,10 +8,36 @@ export const env = {
   DEEPSEEK_API_KEY: process.env.DEEPSEEK_API_KEY ?? "",
   DEEPSEEK_MODEL: process.env.DEEPSEEK_MODEL ?? "deepseek-flash",
   DEEPSEEK_BASE_URL: process.env.DEEPSEEK_BASE_URL ?? "https://api.deepseek.com",
+
+  // Live call capture. The browser streams to /api/deepgram/stream, never here.
+  DEEPGRAM_API_KEY: process.env.DEEPGRAM_API_KEY ?? "",
+  DEEPGRAM_MODEL: process.env.DEEPGRAM_MODEL ?? "nova-3",
+
+  // Paystack recurring billing. Plan codes are created in the Paystack
+  // dashboard; the UI works with placeholder prices until they are set.
+  PAYSTACK_SECRET_KEY: process.env.PAYSTACK_SECRET_KEY ?? "",
+  PAYSTACK_PUBLIC_KEY: process.env.PAYSTACK_PUBLIC_KEY ?? "",
+  PAYSTACK_PLAN_STARTER: process.env.PAYSTACK_PLAN_STARTER ?? "",
+  PAYSTACK_PLAN_TEAM: process.env.PAYSTACK_PLAN_TEAM ?? "",
+  PAYSTACK_PLAN_AGENCY: process.env.PAYSTACK_PLAN_AGENCY ?? "",
+
+  // Comma-separated emails that can open the owner portal.
+  PLATFORM_ADMIN_EMAILS: process.env.PLATFORM_ADMIN_EMAILS ?? "",
+
+  TRIAL_DAYS: Number(process.env.TRIAL_DAYS ?? 14),
+  TRIAL_MINUTES: Number(process.env.TRIAL_MINUTES ?? 60),
+  TRIAL_DOCS: Number(process.env.TRIAL_DOCS ?? 3),
+
+  // Cost estimates shown in the owner portal. Update when provider rates move.
+  DEEPSEEK_USD_PER_MTOK_IN: Number(process.env.DEEPSEEK_USD_PER_MTOK_IN ?? 0.14),
+  DEEPSEEK_USD_PER_MTOK_OUT: Number(process.env.DEEPSEEK_USD_PER_MTOK_OUT ?? 0.28),
+  DEEPGRAM_USD_PER_MIN: Number(process.env.DEEPGRAM_USD_PER_MIN ?? 0.0043),
 };
 
 export const features = {
   anthropic: Boolean(env.ANTHROPIC_API_KEY),
   deepseek: Boolean(env.DEEPSEEK_API_KEY),
   ai: Boolean(env.ANTHROPIC_API_KEY || env.DEEPSEEK_API_KEY),
+  deepgram: Boolean(env.DEEPGRAM_API_KEY),
+  paystack: Boolean(env.PAYSTACK_SECRET_KEY),
 };

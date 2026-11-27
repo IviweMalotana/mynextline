@@ -1,0 +1,389 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+
+interface Cue {
+  kind: string;
+  title: string;
+  say: string;
+  why?: string;
+}
+
+interface Line {
+  who: string;
+  text: string;
+}
+
+interface DeepgramMessage {
+  type?: string;
+  is_final?: boolean;
+  channel?: {
+    alternatives?: {
+      transcript?: string;
+      words?: { speaker?: number }[];
+    }[];
+  };
+}
+
+export function CoachRoom({
+  sessionId,
+  title,
+  customerName,
+  deepgramEnabled,
+  remainingMinutes,
+}: {
+  sessionId: string;
+  title: string;
+  customerName: string | null;
+  deepgramEnabled: boolean;
+  remainingMinutes: number;
+}) {
+  const router = useRouter();
+  const [listening, setListening] = useState(false);
+  const [connecting, setConnecting] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [interim, setInterim] = useState("");
+  const [lines, setLines] = useState<Line[]>([]);
+  const [cues, setCues] = useState<Cue[]>([]);
+  const [seconds, setSeconds] = useState(0);
+  const [typed, setTyped] = useState("");
+
+  const audioRef = useRef<ReadableStreamDefaultController<Uint8Array> | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const stoppingRef = useRef(false);
+  const pendingRef = useRef("");
+  const pendingWordsRef = useRef(0);
+  const lastCoachRef = useRef(0);
+  const startedAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!listening) return;
+    const id = setInterval(() => {
+      if (startedAtRef.current) {
+        setSeconds(Math.floor((Date.now() - startedAtRef.current) / 1000));
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [listening]);
+
+  useEffect(() => {
+    return () => {
+      try {
+        recorderRef.current?.stop();
+      } catch {
+        /* already stopped */
+      }
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      try {
+        audioRef.current?.close();
+      } catch {
+        /* already closed */
+      }
+    };
+  }, []);
+
+  async function requestCoach(text: string) {
+    try {
+      const res = await fetch("/api/coach/turn", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ sessionId, text }),
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { cues?: Cue[] };
+      if (data.cues?.length) {
+        setCues((prev) => [...data.cues!, ...prev].slice(0, 6));
+      }
+    } catch {
+      /* coaching is best-effort; the transcript still saves */
+    }
+  }
+
+  async function flush(force = false) {
+    const text = pendingRef.current.trim();
+    if (!text) return;
+    if (!force && pendingWordsRef.current < 20 && Date.now() - lastCoachRef.current < 20000) {
+      return;
+    }
+    pendingRef.current = "";
+    pendingWordsRef.current = 0;
+    lastCoachRef.current = Date.now();
+    await requestCoach(text);
+  }
+
+  function handleTranscript(data: DeepgramMessage) {
+    if (data.type !== "Results") return;
+    const alt = data.channel?.alternatives?.[0];
+    const text = alt?.transcript?.trim();
+    if (!text) return;
+
+    if (data.is_final) {
+      const speaker = alt?.words?.[0]?.speaker;
+      const who = speaker === undefined ? "Client" : `Speaker ${speaker + 1}`;
+      setLines((prev) => [...prev, { who, text }]);
+      setInterim("");
+      pendingRef.current = `${pendingRef.current} ${who}: ${text}`.trim();
+      pendingWordsRef.current += text.split(/\s+/).length;
+      void flush();
+    } else {
+      setInterim(text);
+    }
+  }
+
+  async function pump(response: Response) {
+    if (!response.body) return;
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let nl: number;
+        while ((nl = buffer.indexOf("\n")) !== -1) {
+          const line = buffer.slice(0, nl).trim();
+          buffer = buffer.slice(nl + 1);
+          if (!line) continue;
+          try {
+            handleTranscript(JSON.parse(line) as DeepgramMessage);
+          } catch {
+            /* keep-alive or partial */
+          }
+        }
+      }
+    } catch {
+      if (!stoppingRef.current) setError("The live transcript stopped. You can keep typing.");
+    } finally {
+      setListening(false);
+      setConnecting(false);
+    }
+  }
+
+  async function start() {
+    setError(null);
+    setConnecting(true);
+    startedAtRef.current = Date.now();
+    setSeconds(0);
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
+      });
+      streamRef.current = stream;
+
+      const preferred = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find(
+        (m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)
+      );
+      const mime = preferred ?? "audio/webm";
+
+      const audio = new ReadableStream<Uint8Array>({
+        start(controller) {
+          audioRef.current = controller;
+        },
+      });
+      const init = {
+        method: "POST",
+        headers: { "content-type": mime },
+        body: audio,
+        duplex: "half",
+      } as RequestInit & { duplex: "half" };
+
+      const response = await fetch("/api/deepgram/stream", init);
+      if (!response.ok) {
+        const detail = (await response.json().catch(() => ({}))) as { error?: string };
+        throw new Error(detail.error ?? `Deepgram returned ${response.status}.`);
+      }
+
+      const recorder = preferred
+        ? new MediaRecorder(stream, { mimeType: preferred })
+        : new MediaRecorder(stream);
+      recorder.ondataavailable = async (event) => {
+        if (event.data.size === 0) return;
+        try {
+          audioRef.current?.enqueue(new Uint8Array(await event.data.arrayBuffer()));
+        } catch {
+          /* controller closed */
+        }
+      };
+      recorder.start(250);
+      recorderRef.current = recorder;
+      setListening(true);
+      setConnecting(false);
+      lastCoachRef.current = Date.now();
+      void pump(response);
+    } catch (err) {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+      try {
+        audioRef.current?.close();
+      } catch {
+        /* closed */
+      }
+      audioRef.current = null;
+      setError((err as Error).message);
+      setConnecting(false);
+      setListening(false);
+    }
+  }
+
+  async function stop() {
+    if (stoppingRef.current) return;
+    stoppingRef.current = true;
+    setEnding(true);
+
+    try {
+      recorderRef.current?.stop();
+    } catch {
+      /* stopped */
+    }
+    recorderRef.current = null;
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    try {
+      audioRef.current?.close();
+    } catch {
+      /* closed */
+    }
+    audioRef.current = null;
+    setListening(false);
+    setInterim("");
+
+    await flush(true);
+
+    const elapsed = startedAtRef.current
+      ? Math.floor((Date.now() - startedAtRef.current) / 1000)
+      : seconds;
+
+    try {
+      await fetch("/api/coach/end", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ sessionId, seconds: elapsed }),
+      });
+    } catch {
+      /* the transcript is already saved; ending can be retried */
+    }
+
+    router.push(`/app/sessions/${sessionId}`);
+  }
+
+  async function sendTyped(event: React.FormEvent) {
+    event.preventDefault();
+    const text = typed.trim();
+    if (!text) return;
+    setTyped("");
+    setLines((prev) => [...prev, { who: "Client", text }]);
+    await requestCoach(text);
+  }
+
+  const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
+  const ss = String(seconds % 60).padStart(2, "0");
+
+  return (
+    <div className="coach-room">
+      <header className="coach-head">
+        <div>
+          <div className="coach-live">
+            <span className={`live-dot${listening ? " on" : ""}`} />
+            {listening ? "Listening" : ending ? "Ending" : "Not recording"}
+            <span className="coach-timer">{mm}:{ss}</span>
+            <span className="muted small">{remainingMinutes} min left</span>
+          </div>
+          <h1>{title}</h1>
+          <p className="muted small">
+            {customerName ? `${customerName} · ` : ""}
+            {deepgramEnabled
+              ? "Coaching appears as the client speaks."
+              : "Microphone is unavailable without a Deepgram key. Type the client's lines below."}
+          </p>
+        </div>
+        <div className="coach-actions">
+          {listening ? (
+            <button className="btn btn-danger" type="button" onClick={stop} disabled={ending}>
+              {ending ? "Ending…" : "End call"}
+            </button>
+          ) : (
+            <>
+              <button
+                className="btn"
+                type="button"
+                onClick={start}
+                disabled={connecting || ending}
+              >
+                {connecting ? "Connecting…" : "Start mic"}
+              </button>
+              <button className="btn secondary" type="button" onClick={stop} disabled={ending}>
+                {ending ? "Ending…" : "End call"}
+              </button>
+            </>
+          )}
+          <a className="btn secondary" href={`/api/sessions/${sessionId}/transcript`}>
+            Transcript
+          </a>
+        </div>
+      </header>
+
+      {error && <div className="error">{error}</div>}
+
+      <div className="coach-grid">
+        <section className="coach-pane">
+          <h2>Transcript</h2>
+          <div className="coach-lines">
+            {lines.length === 0 && !interim && (
+              <p className="muted small">
+                Nothing yet. Start the mic, or type a client line below to try it.
+              </p>
+            )}
+            {lines.map((line, i) => (
+              <div key={i} className="coach-line">
+                <span className="coach-who">{line.who}</span>
+                <p>{line.text}</p>
+              </div>
+            ))}
+            {interim && (
+              <div className="coach-line interim">
+                <span className="coach-who">…</span>
+                <p>{interim}</p>
+              </div>
+            )}
+          </div>
+
+          <form onSubmit={sendTyped} className="coach-type">
+            <input
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              placeholder="Type what the client just said…"
+            />
+            <button className="btn secondary small" type="submit">
+              Coach this
+            </button>
+          </form>
+        </section>
+
+        <aside className="coach-pane coach-cues">
+          <h2>Coach</h2>
+          {cues.length === 0 ? (
+            <p className="muted small">
+              Cues appear here. Each one is a line you can say next, not a script.
+            </p>
+          ) : (
+            cues.map((cue, i) => (
+              <article key={`${cue.say}-${i}`} className="cue">
+                <div className="cue-top">
+                  <span className={`cue-kind ${cue.kind}`}>{cue.kind}</span>
+                  <strong>{cue.title}</strong>
+                </div>
+                <p className="cue-say">{cue.say}</p>
+                {cue.why && <p className="cue-why">{cue.why}</p>}
+              </article>
+            ))
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}

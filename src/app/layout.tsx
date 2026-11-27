@@ -7,9 +7,9 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: "Sales Assist — answers from your company files",
+  title: "Sales Assist - live coaching for sales calls",
   description:
-    "Upload your company documents, ask the customer's question, and get a grounded answer with the source attached.",
+    "Live sales coaching from your own files and playbook. Transcript and cues saved after every call.",
   applicationName: "Sales Assist",
 };
 

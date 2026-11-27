@@ -17,6 +17,14 @@ model Company {
   id        String   @id @default(cuid())
   name      String
   slug      String   @unique
+  // Billing and the free trial. Minutes are counted per calendar period.
+  plan              String    @default("trial") // trial | starter | team | agency | paused
+  trialEndsAt       DateTime?
+  monthlyMinutes    Int       @default(60)
+  minutesUsed       Int       @default(0)
+  periodStartedAt   DateTime  @default(now())
+  paystackCustomerCode     String?
+  paystackSubscriptionCode String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -24,6 +32,8 @@ model Company {
   documents Document[]
   chunks    DocumentChunk[]
   sessions  Session[]
+  playbook  Playbook?
+  usage     UsageEvent[]
 }
 
 model User {
@@ -31,6 +41,8 @@ model User {
   email        String   @unique
   name         String?
   passwordHash String?
+  failures     Int       @default(0)
+  lockedUntil  DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -51,6 +63,32 @@ model Membership {
   @@index([companyId])
 }
 
+// The coaching style for one company. Seeded with a Hormozi-based default and
+// editable by the owner; read on every coaching turn.
+model Playbook {
+  id        String   @id @default(cuid())
+  companyId String   @unique
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  content   String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Every paid call is recorded so the owner can see minutes, tokens and the
+// estimated cost per workspace.
+model UsageEvent {
+  id        String   @id @default(cuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  kind      String   // coach | chat | transcribe
+  seconds   Int      @default(0)
+  tokensIn  Int      @default(0)
+  tokensOut Int      @default(0)
+  costUsd   Float    @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([companyId, createdAt])
+}
 model Document {
   id         String   @id @default(cuid())
   companyId  String
@@ -90,6 +128,10 @@ model Session {
   company      Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   title        String
   customerName String?
+  // qa = ask the company files; coach = live call coaching.
+  mode         String   @default("qa")
+  durationSeconds Int   @default(0)
+  endedAt      DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

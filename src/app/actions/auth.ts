@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import {
@@ -9,6 +10,8 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { DEMO, seedDemoWorkspace } from "@/lib/demo";
+import { env } from "@/lib/env";
+import { consume, reset } from "@/lib/rate-limit";
 
 function slugify(name: string): string {
   return (
@@ -29,6 +32,11 @@ async function uniqueSlug(base: string): Promise<string> {
   return slug;
 }
 
+function clientIp(): string {
+  const forwarded = headers().get("x-forwarded-for");
+  return forwarded?.split(",")[0]?.trim() || headers().get("x-real-ip") || "local";
+}
+
 export type ActionState = { error?: string } | undefined;
 
 export async function registerCompany(
@@ -43,12 +51,19 @@ export async function registerCompany(
   if (companyName.length < 2) return { error: "Company name is too short." };
   if (!name) return { error: "Your name is required." };
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Enter a valid email." };
-  if (password.length < 8) return { error: "Password must be at least 8 characters." };
+  if (password.length < 10) return { error: "Password must be at least 10 characters." };
+
+  const gate = consume(`register:${clientIp()}`, 10, 60 * 60 * 1000);
+  if (!gate.allowed) {
+    return { error: "Too many accounts created from here. Try again later." };
+  }
 
   const existing = await db.user.findUnique({ where: { email } });
   if (existing) return { error: "An account with that email already exists. Sign in instead." };
 
   const slug = await uniqueSlug(slugify(companyName));
+  const trialEndsAt = new Date(Date.now() + env.TRIAL_DAYS * 24 * 60 * 60 * 1000);
+
   const user = await db.user.create({
     data: {
       email,
@@ -57,7 +72,15 @@ export async function registerCompany(
       memberships: {
         create: {
           role: "OWNER",
-          company: { create: { name: companyName, slug } },
+          company: {
+            create: {
+              name: companyName,
+              slug,
+              plan: "trial",
+              trialEndsAt,
+              monthlyMinutes: env.TRIAL_MINUTES,
+            },
+          },
         },
       },
     },
@@ -67,6 +90,9 @@ export async function registerCompany(
   redirect("/app");
 }
 
+const MAX_FAILURES = 5;
+const LOCK_MINUTES = 15;
+
 export async function login(
   _prev: ActionState,
   formData: FormData
@@ -75,10 +101,47 @@ export async function login(
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { error: "Email and password are required." };
 
-  const user = await db.user.findUnique({ where: { email } });
-  if (!user?.passwordHash || !(await verifyPassword(password, user.passwordHash))) {
-    return { error: "Incorrect email or password." };
+  const ip = clientIp();
+  const gate = consume(`login:${ip}:${email}`, 8, LOCK_MINUTES * 60 * 1000);
+  if (!gate.allowed) {
+    return {
+      error: `Too many attempts. Try again in ${Math.ceil(gate.retryAfterSeconds / 60)} minutes.`,
+    };
   }
+
+  const user = await db.user.findUnique({ where: { email } });
+  if (!user?.passwordHash) return { error: "Incorrect email or password." };
+
+  if (user.lockedUntil && user.lockedUntil > new Date()) {
+    const minutes = Math.max(1, Math.ceil((user.lockedUntil.getTime() - Date.now()) / 60000));
+    return { error: `Too many attempts. Try again in ${minutes} minutes.` };
+  }
+
+  if (!(await verifyPassword(password, user.passwordHash))) {
+    const failures = user.failures + 1;
+    await db.user.update({
+      where: { id: user.id },
+      data: {
+        failures,
+        lockedUntil:
+          failures >= MAX_FAILURES
+            ? new Date(Date.now() + LOCK_MINUTES * 60 * 1000)
+            : null,
+      },
+    });
+    return {
+      error:
+        failures >= MAX_FAILURES
+          ? `Too many attempts. Try again in ${LOCK_MINUTES} minutes.`
+          : "Incorrect email or password.",
+    };
+  }
+
+  await db.user.update({
+    where: { id: user.id },
+    data: { failures: 0, lockedUntil: null },
+  });
+  reset(`login:${ip}:${email}`);
 
   await createSession({ userId: user.id, email: user.email });
   redirect("/app");
