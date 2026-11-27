@@ -1,121 +1,91 @@
 # Sales Assist
 
-**Answers from your company files.** Upload the decks, pricing sheets, security
-FAQs and case studies. Ask the customer's question. Sales Assist answers from
-those files, with a numbered citation for every claim.
+**Live coaching for sales calls.** Upload what you sell, start the call, and the
+next line appears while the client is still talking.
 
 ```
-Upload documents -> index passages -> ask the customer's question
--> retrieve the relevant passages -> answer with sources
+Files + playbook -> live transcript (Deepgram) -> coaching cue (DeepSeek)
+-> objection handled -> transcript downloaded
 ```
 
-This is a standalone app. It is not a Jira clone, a CRM or a generic chatbot. It
-is the layer between the knowledge a company already has and the conversation a
-salesperson is having right now.
+This is a strict coaching app. It is not a CRM and not a chatbot. It listens to
+the call, keeps the rep in the problem, and gives one or two lines to say now.
 
 ## What it does
 
-- **Uploads real files.** PDF, DOCX, TXT, Markdown, CSV, JSON and HTML. Up to
-  12 MB each. The text is extracted and chunked; the original file is not kept.
-- **Keeps a workspace.** Documents, conversations and answers are scoped to one
-  company.
-- **Answers the question in front of you.** Paste a customer message or ask one
-  yourself. Follow-ups keep the earlier thread as context.
-- **Cites every answer.** The reply carries numbered excerpts from the documents
-  it used, so a colleague can check it in seconds.
-- **Says when it does not know.** If the files do not contain the answer, it
-  says what is missing instead of inventing a price, date, SLA or capability.
-- **Works without a model key.** With no AI key it retrieves the best passages
-  and assembles an answer from them. Add `ANTHROPIC_API_KEY` or
-  `DEEPSEEK_API_KEY` for written prose.
-
-## Where it came from
-
-The conversation and grounded-suggestion pattern was extracted from the Laurel
-call copilot in the BDP admin panel. The law-firm intake, Lawmatics sync, legal
-playbooks and live call capture are deliberately not part of this app. Sales
-Assist is a general company-knowledge assistant for sales conversations.
-
-The old Lawmatics companion is kept under `tools/lawmatics-companion` for
-reference only. It depends on the Laurel API that was removed from BDP, so it is
-archived and excluded from the build and both deploy targets.
+- **Coach in the ear.** The microphone streams through the server to Deepgram.
+  The transcript is speaker-labelled and live; the audio is never stored.
+- **Reads your company.** Pricing sheets, product facts, objection notes. The
+  coach uses those files for facts and never invents a number.
+- **A playbook you control.** A Hormozi-inspired $100M-style default ships with
+  discovery, objections and closing. Edit every line, or reset it.
+- **One move at a time.** DeepSeek returns at most two cues, each a line the rep
+  can say out loud, with a short reason.
+- **Keeps the evidence.** Every call, line and cue is saved. Download the
+  transcript as Markdown.
+- **Trial with limits.** 14 days, 60 coached minutes and 3 files. No card. The
+  trial is enforced server-side.
+- **Billing on Paystack.** Recurring plans are wired through Paystack plan codes.
+  Prices in the UI are placeholders until the codes and keys are set.
+- **Owner portal.** `/admin` shows every workspace, plan, minutes used, files,
+  calls and estimated DeepSeek/Deepgram cost.
 
 ## Stack
 
-- Next.js 14 App Router, TypeScript, React Server Components and server actions
+- Next.js 14 App Router, TypeScript, server actions and route handlers
 - Prisma + SQLite locally, Postgres in production
-- Self-contained auth: bcrypt + signed JWT session cookie (`jose`)
-- PDF and DOCX parsing on the server (`pdf-parse`, `mammoth`)
-- Lexical retrieval over the company's own passages. No embedding provider or
-  vector database is required.
-- Anthropic or DeepSeek for the written answer, with an extractive fallback
+- Self-contained auth: bcrypt + signed http-only JWT cookie
+- Deepgram streaming (server-side audio bridge), DeepSeek for coaching
+- Paystack recurring subscriptions and signed webhooks
 
 ## Quick start
 
 ```bash
 npm install
-cp .env.example .env        # set AUTH_SECRET (and optionally a model key)
-npm run setup               # prisma db push + seed the demo workspace
-npm run dev                 # http://localhost:3001
+cp .env.example .env       # AUTH_SECRET, DEEPGRAM_API_KEY, DEEPSEEK_API_KEY
+npm run setup              # prisma db push + demo workspace
+npm run dev                # http://localhost:3001
 ```
 
-Or with Bun:
+Demo workspace: `ada@northwind.test` / `password123`.
 
-```bash
-bun install
-bun run setup
-bun run dev
-```
+## How the call works
 
-### Demo workspace
+1. **Files.** `/app/documents` stores the text of each company file and chunks it
+   for retrieval.
+2. **Playbook.** `/app/playbook` holds the coaching style. The default is
+   Hormozi-inspired; the company owns it.
+3. **Call.** `/app/coach` creates a session. The browser streams microphone
+   audio to `/api/deepgram/stream`; final transcript segments go to
+   `/api/coach/turn`.
+4. **Cue.** The turn route stores the line, retrieves the most relevant company
+   facts, reads the playbook, and asks DeepSeek for one or two cues. Tokens are
+   recorded as usage.
+5. **End.** `/api/coach/end` closes the call and adds the minutes to the
+   workspace. The transcript downloads from `/api/sessions/[id]/transcript`.
 
-The seed creates a fictional company, three documents and two conversations so
-the product can be understood immediately:
+## Trial, plans and cost
 
-| Role | Email | Password |
-| --- | --- | --- |
-| Owner | `ada@northwind.test` | `password123` |
+| Plan | Price | Minutes | Seats | Files |
+| --- | --- | --- | --- | --- |
+| Free trial | $0 for 14 days | 60 | 1 | 3 |
+| Starter | $29/mo | 300 | 1 | 10 |
+| Team | $79/mo | 1,000 | 5 | 50 |
+| Agency | $199/mo | 3,000 | 20 | 200 |
 
-Or press **Explore the demo** on the login page. The demo self-seeds if it does
-not exist, so the button works on a fresh deployment.
+Prices are placeholders. Usage is recorded per call (minutes, tokens, estimated
+USD) and shown in the owner portal. Rates live in `src/lib/env.ts`.
 
-## How it fits together
+## Owner portal
 
-```
-src/
-  app/
-    page.tsx                 public landing page
-    (auth)/                  login + register
-    app/                     authenticated shell
-      page.tsx               overview
-      documents/             upload + document list
-      sessions/              conversations
-      sessions/[id]/         thread, citations, composer
-      settings/              workspace + model status
-    actions/                 auth, documents, sessions
-  components/                shell, sidebar, upload form, ask form
-  lib/
-    auth.ts                  sessions and password hashing
-    db.ts                    Prisma client
-    files.ts                 PDF/DOCX/text extraction and chunking
-    retrieval.ts             lexical retrieval over company passages
-    ai.ts                    Anthropic/DeepSeek answer + extractive fallback
-    demo.ts                  demo company, documents and conversations
-prisma/
-  schema.prisma              company, user, document, chunk, session, message
-  seed.ts                    demo workspace
-```
-
-The answer prompt is deliberately constrained: answer only from the numbered
-excerpts, cite every claim, and say what is missing rather than invent it.
+Set `PLATFORM_ADMIN_EMAILS` to a comma-separated allowlist. Those accounts can
+open `/admin` to change a workspace plan, reset usage, and see estimated provider
+cost. No one else can.
 
 ## Deploy
 
-Sales Assist has no background worker and no browser runtime, so it can run on
-Vercel with a Postgres database, or on a single Railway service with the
-Dockerfile.
-
-See **[DEPLOY.md](./DEPLOY.md)**.
+`vercel.json` / the Railway Dockerfile switch Prisma to Postgres, apply the
+schema and build. Required variables are in `DEPLOY.md`.
 
 ## Checks
 
@@ -123,6 +93,3 @@ See **[DEPLOY.md](./DEPLOY.md)**.
 npm run typecheck
 npm run build
 ```
-
-`npm run build` is the full gate: Prisma client generation plus a production
-Next.js build.
