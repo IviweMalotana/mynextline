@@ -24,10 +24,12 @@ export function Sidebar({
   companyName,
   user,
   isAdmin,
+  meter,
 }: {
   companyName: string;
   user: { name: string | null; email: string };
   isAdmin: boolean;
+  meter?: { remaining: number; limit: number; percent: number; blocked: boolean };
 }) {
   const pathname = usePathname();
   const active = (href: string) =>
@@ -59,6 +61,24 @@ export function Sidebar({
         ))}
       </div>
 
+      {meter && (
+        <Link href="/app/billing" className="sidebar-meter">
+          <span className="sidebar-meter-top">
+            <span>{meter.blocked ? "Out of minutes" : "Minutes left"}</span>
+            <strong>{meter.remaining}</strong>
+          </span>
+          <span className="sidebar-meter-bar">
+            <span
+              className={meter.percent >= 90 ? "danger" : undefined}
+              style={{ width: `${meter.percent}%` }}
+            />
+          </span>
+          <span className="sidebar-meter-sub">
+            {meter.limit.toLocaleString("en-GB")} min this period
+          </span>
+        </Link>
+      )}
+
       <div className="sidebar-section">
         <div className="sidebar-label">Quick start</div>
         <Link href="/app/coach" className="sidebar-item">
@@ -67,10 +87,21 @@ export function Sidebar({
         <Link href="/app/documents" className="sidebar-item">
           Upload a file
         </Link>
+        <Link href="/app/sessions" className="sidebar-item">
+          Ask a question
+        </Link>
         {isAdmin && (
           <Link href="/admin" className="sidebar-item">
             Owner portal
           </Link>
+        )}
+        {isAdmin && (
+          <a
+            href="https://admin.bedifferentpackaging.com/console"
+            className="sidebar-item"
+          >
+            Platform console
+          </a>
         )}
       </div>
 
