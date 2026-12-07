@@ -24,6 +24,9 @@ export const env = {
   // Comma-separated emails that can open the owner portal.
   PLATFORM_ADMIN_EMAILS: process.env.PLATFORM_ADMIN_EMAILS ?? "",
 
+  // Platform console (server-to-server aggregate metrics). Server-only.
+  CONSOLE_METRICS_SECRET: process.env.CONSOLE_METRICS_SECRET ?? "",
+
   TRIAL_DAYS: Number(process.env.TRIAL_DAYS ?? 14),
   TRIAL_MINUTES: Number(process.env.TRIAL_MINUTES ?? 60),
   TRIAL_DOCS: Number(process.env.TRIAL_DOCS ?? 3),
