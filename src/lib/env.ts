@@ -17,9 +17,11 @@ export const env = {
   // dashboard; the UI works with placeholder prices until they are set.
   PAYSTACK_SECRET_KEY: process.env.PAYSTACK_SECRET_KEY ?? "",
   PAYSTACK_PUBLIC_KEY: process.env.PAYSTACK_PUBLIC_KEY ?? "",
-  PAYSTACK_PLAN_STARTER: process.env.PAYSTACK_PLAN_STARTER ?? "",
-  PAYSTACK_PLAN_TEAM: process.env.PAYSTACK_PLAN_TEAM ?? "",
-  PAYSTACK_PLAN_AGENCY: process.env.PAYSTACK_PLAN_AGENCY ?? "",
+  PAYSTACK_PLAN_WARMUP: process.env.PAYSTACK_PLAN_WARMUP ?? "",
+  PAYSTACK_PLAN_DIAL: process.env.PAYSTACK_PLAN_DIAL ?? "",
+  PAYSTACK_PLAN_PITCH: process.env.PAYSTACK_PLAN_PITCH ?? "",
+  PAYSTACK_PLAN_CLOSE: process.env.PAYSTACK_PLAN_CLOSE ?? "",
+  PAYSTACK_PLAN_OVERTIME: process.env.PAYSTACK_PLAN_OVERTIME ?? "",
 
   // Comma-separated emails that can open the owner portal.
   PLATFORM_ADMIN_EMAILS: process.env.PLATFORM_ADMIN_EMAILS ?? "",
@@ -27,14 +29,19 @@ export const env = {
   // Platform console (server-to-server aggregate metrics). Server-only.
   CONSOLE_METRICS_SECRET: process.env.CONSOLE_METRICS_SECRET ?? "",
 
+  // Shared console single sign-on secret. Server-only.
+  CONSOLE_SSO_SECRET: process.env.CONSOLE_SSO_SECRET ?? "",
+
   TRIAL_DAYS: Number(process.env.TRIAL_DAYS ?? 14),
   TRIAL_MINUTES: Number(process.env.TRIAL_MINUTES ?? 60),
   TRIAL_DOCS: Number(process.env.TRIAL_DOCS ?? 3),
 
-  // Cost estimates shown in the owner portal. Update when provider rates move.
-  DEEPSEEK_USD_PER_MTOK_IN: Number(process.env.DEEPSEEK_USD_PER_MTOK_IN ?? 0.14),
-  DEEPSEEK_USD_PER_MTOK_OUT: Number(process.env.DEEPSEEK_USD_PER_MTOK_OUT ?? 0.28),
-  DEEPGRAM_USD_PER_MIN: Number(process.env.DEEPGRAM_USD_PER_MIN ?? 0.0043),
+  // Cost estimates shown in the owner portal. Deliberately conservative: use
+  // Deepgram's regular streaming rate and DeepSeek's peak rate so a margin that
+  // looks healthy here stays healthy when promotions end.
+  DEEPSEEK_USD_PER_MTOK_IN: Number(process.env.DEEPSEEK_USD_PER_MTOK_IN ?? 0.3),
+  DEEPSEEK_USD_PER_MTOK_OUT: Number(process.env.DEEPSEEK_USD_PER_MTOK_OUT ?? 1.2),
+  DEEPGRAM_USD_PER_MIN: Number(process.env.DEEPGRAM_USD_PER_MIN ?? 0.0077),
 };
 
 export const features = {
