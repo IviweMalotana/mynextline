@@ -22,6 +22,11 @@ export const env = {
   PAYSTACK_PLAN_PITCH: process.env.PAYSTACK_PLAN_PITCH ?? "",
   PAYSTACK_PLAN_CLOSE: process.env.PAYSTACK_PLAN_CLOSE ?? "",
   PAYSTACK_PLAN_OVERTIME: process.env.PAYSTACK_PLAN_OVERTIME ?? "",
+  // Legacy names still read by the committed plan catalogue. Kept until the
+  // rename in src/lib/plans.ts is committed, so the published build typechecks.
+  PAYSTACK_PLAN_STARTER: process.env.PAYSTACK_PLAN_STARTER ?? "",
+  PAYSTACK_PLAN_TEAM: process.env.PAYSTACK_PLAN_TEAM ?? "",
+  PAYSTACK_PLAN_AGENCY: process.env.PAYSTACK_PLAN_AGENCY ?? "",
 
   // Comma-separated emails that can open the owner portal.
   PLATFORM_ADMIN_EMAILS: process.env.PLATFORM_ADMIN_EMAILS ?? "",
