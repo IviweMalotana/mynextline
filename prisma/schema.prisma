@@ -17,14 +17,23 @@ model Company {
   id        String   @id @default(cuid())
   name      String
   slug      String   @unique
-  // Billing and the free trial. Minutes are counted per calendar period.
-  plan              String    @default("trial") // trial | starter | team | agency | paused
+  // Billing and the wallet. Minutes are counted per rolling 30-day period.
+  plan              String    @default("trial") // trial | warmup | dial | pitch | close | overtime | paused
   trialEndsAt       DateTime?
+  // The plan's grant for this period.
   monthlyMinutes    Int       @default(60)
+  // Purchased or granted credits. They do not expire with the period.
+  bonusMinutes      Int       @default(0)
+  // Unused plan minutes carried once from the previous period.
+  carryOverMinutes  Int       @default(0)
   minutesUsed       Int       @default(0)
   periodStartedAt   DateTime  @default(now())
+  lastActiveAt      DateTime?
   paystackCustomerCode     String?
   paystackSubscriptionCode String?
+  paystackEmailToken       String?
+  billingInterval          String    @default("month") // month | year
+  cancelAtPeriodEnd        Boolean   @default(false)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -34,6 +43,43 @@ model Company {
   sessions  Session[]
   playbook  Playbook?
   usage     UsageEvent[]
+  credits   MinuteCredit[]
+  payments  Payment[]
+}
+
+/// One successful Paystack charge. Kept so a refund can be issued without
+/// hunting through the dashboard, and so the console can show real money in.
+model Payment {
+  id          String    @id @default(cuid())
+  companyId   String
+  company     Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  reference   String    @unique
+  amountCents Int
+  currency    String    @default("ZAR")
+  plan        String?
+  interval    String    @default("month") // month | year
+  status      String    @default("success") // success | refunded | failed
+  note        String?
+  refundedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([companyId, createdAt])
+}
+
+/// An audit trail for every minute that entered a wallet: the period grant,
+/// rolled-over minutes, a purchased top-up or a support credit.
+model MinuteCredit {
+  id          String   @id @default(cuid())
+  companyId   String
+  company     Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  minutes     Int
+  source      String // plan | rollover | topup | grant
+  note        String?
+  amountCents Int      @default(0)
+  reference   String?
+  createdAt   DateTime @default(now())
+
+  @@index([companyId, createdAt])
 }
 
 model User {

@@ -49,6 +49,23 @@ npm run dev                # http://localhost:3001
 
 Demo workspace: `ada@northwind.test` / `password123`.
 
+## Windows app
+
+`desktop/release/SalesAssist-Setup-0.1.0.exe` is a self-contained installer. It
+bundles the Next.js server and a SQLite database, so it needs no host and no
+Node. On first run it asks for a Deepgram key (live transcripts) and optionally a
+DeepSeek or Anthropic key (written cues), then runs the app from
+`http://127.0.0.1`. Data and keys stay in `%APPDATA%\Sales Assist`.
+
+Build it with `npm run desktop:dist` (needs Node 22.12+). See `desktop/README.md`
+for details and troubleshooting.
+
+## Ask a customer question
+
+`/app/sessions` starts a Q&A thread. Questions are answered only from uploaded
+company files, and each answer shows the source passages it used. You can
+download any thread, coached or Q&A, as Markdown.
+
 ## How the call works
 
 1. **Files.** `/app/documents` stores the text of each company file and chunks it
@@ -93,3 +110,16 @@ schema and build. Required variables are in `DEPLOY.md`.
 npm run typecheck
 npm run build
 ```
+
+## Desktop and Chrome
+
+`desktop/` is a self-contained Windows app. The installer bundles a Next.js
+standalone server and a local SQLite database; on first run it asks for API keys
+and then runs offline from `http://127.0.0.1`. Build it with
+`npm run desktop:dist` (Node 22.12+). See `desktop/README.md` for details,
+including the microphone setup and the log location.
+
+`extension/` is a Chrome side-panel coach. It captures the active browser tab
+plus the microphone, streams the mix to the existing coaching pipeline, and
+shows live cues. See `extension/README.md`. It needs Chrome 116+ and a
+long-lived server host (not Vercel).

@@ -192,9 +192,15 @@ export function CoachRoom({
         duplex: "half",
       } as RequestInit & { duplex: "half" };
 
-      const response = await fetch("/api/deepgram/stream", init);
+      const response = await fetch(
+        `/api/deepgram/stream?sessionId=${encodeURIComponent(sessionId)}`,
+        init
+      );
       if (!response.ok) {
-        const detail = (await response.json().catch(() => ({}))) as { error?: string };
+        const detail = (await response.json().catch(() => ({}))) as {
+          error?: string;
+          remaining?: number;
+        };
         throw new Error(detail.error ?? `Deepgram returned ${response.status}.`);
       }
 

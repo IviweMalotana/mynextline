@@ -1,0 +1,65 @@
+{
+  "name": "sales-assist-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Windows desktop shell for Sales Assist",
+  "author": "Sales Assist",
+  "license": "UNLICENSED",
+  "main": "src/main.js",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "build:server": "node ../scripts/build-desktop-server.mjs",
+    "pack": "npm run build:server && electron-builder --win dir",
+    "dist": "npm run build:server && electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.salesassist.desktop",
+    "productName": "Sales Assist",
+    "copyright": "Copyright © Sales Assist",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "config.json",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": ".",
+        "to": ".",
+        "filter": ["server/**"]
+      }
+    ],
+    "npmRebuild": false,
+    "publish": null,
+    "artifactName": "SalesAssist-Setup-${version}.${ext}",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Sales Assist"
+    }
+  }
+}

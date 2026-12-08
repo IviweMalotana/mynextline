@@ -1,5 +1,10 @@
 ﻿/** @type {import('next').NextConfig} */
+const desktopBuild = process.env.DESKTOP_BUILD === "1";
+
 const nextConfig = {
+  // The Windows installer runs the Next server itself; a standalone build keeps
+  // the bundle small enough to ship and lets Electron spawn server.js.
+  ...(desktopBuild ? { output: "standalone" } : {}),
   async headers() {
     return [
       {
@@ -32,6 +37,20 @@ const nextConfig = {
     serverActions: {
       bodySizeLimit: "15mb",
     },
+    ...(desktopBuild
+      ? {
+          // Prisma's query engine and the two runtime parsers are easy for the
+          // standalone tracer to miss.
+          outputFileTracingIncludes: {
+            "/**/*": [
+              "./node_modules/.prisma/client/**/*",
+              "./node_modules/@prisma/client/**/*",
+              "./node_modules/pdf-parse/**/*",
+              "./node_modules/mammoth/**/*",
+            ],
+          },
+        }
+      : {}),
   },
 };
 

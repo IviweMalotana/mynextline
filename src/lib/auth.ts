@@ -27,10 +27,17 @@ export async function createSession(payload: SessionPayload): Promise<void> {
     .setExpirationTime("7d")
     .sign(secret);
 
+  // The desktop app runs the production server over http://127.0.0.1, where a
+  // Secure cookie would never be stored. Normal web deployments keep Secure on.
+  const secureCookie =
+    process.env.COOKIE_SECURE !== undefined
+      ? process.env.COOKIE_SECURE === "true"
+      : process.env.NODE_ENV === "production";
+
   cookies().set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
+    secure: secureCookie,
     path: "/",
     maxAge: 60 * 60 * 24 * 7,
   });
@@ -40,15 +47,35 @@ export function destroySession(): void {
   cookies().delete(SESSION_COOKIE);
 }
 
-export async function readSession(): Promise<SessionPayload | null> {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+async function verifySessionToken(token: string): Promise<SessionPayload | null> {
   if (!token) return null;
   try {
     const { payload } = await jwtVerify(token, secret);
-    return { userId: payload.userId as string, email: payload.email as string };
+    if (typeof payload.userId !== "string" || typeof payload.email !== "string") {
+      return null;
+    }
+    return { userId: payload.userId, email: payload.email };
   } catch {
     return null;
   }
+}
+
+export async function readSession(): Promise<SessionPayload | null> {
+  const token = cookies().get(SESSION_COOKIE)?.value;
+  return token ? verifySessionToken(token) : null;
+}
+
+/**
+ * Route handlers can be called by the browser (cookie) or by the Chrome
+ * extension (bearer token). The token is the same signed JWT, so the rest of
+ * the auth path is unchanged.
+ */
+export async function readSessionFromRequest(req: Request): Promise<SessionPayload | null> {
+  const header = req.headers.get("authorization");
+  if (header?.startsWith("Bearer ")) {
+    return verifySessionToken(header.slice(7).trim());
+  }
+  return readSession();
 }
 
 export interface CurrentUser {
@@ -60,8 +87,9 @@ export interface CurrentUser {
   companySlug: string;
 }
 
-export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const session = await readSession();
+async function getCurrentUserForSession(
+  session: SessionPayload | null
+): Promise<CurrentUser | null> {
   if (!session) return null;
 
   const user = await db.user.findUnique({
@@ -79,4 +107,14 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     companyName: membership.company.name,
     companySlug: membership.company.slug,
   };
+}
+
+export async function getCurrentUser(): Promise<CurrentUser | null> {
+  return getCurrentUserForSession(await readSession());
+}
+
+export async function getCurrentUserFromRequest(
+  req: Request
+): Promise<CurrentUser | null> {
+  return getCurrentUserForSession(await readSessionFromRequest(req));
 }

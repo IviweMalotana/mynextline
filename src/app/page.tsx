@@ -2,7 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { enterDemo } from "@/app/actions/auth";
-import { PLANS, PAID_PLANS } from "@/lib/plans";
+import {
+  FOUNDING_SEATS,
+  GUARANTEE,
+  PLANS,
+  PAID_PLANS,
+  money,
+} from "@/lib/plans";
 
 export default async function Home() {
   const user = await getCurrentUser();
@@ -135,18 +141,24 @@ export default async function Home() {
       </section>
 
       <section className="site-panel site-section" id="pricing">
-        <h2>Simple pricing.</h2>
+        <h2>The Closer&rsquo;s Console.</h2>
         <p className="lede">
-          Start free. Move up when the minutes run out. Cancel whenever.
+          One more closed deal a month. Founding pricing is locked for life for the
+          first {FOUNDING_SEATS} users — the crossed-out price is what it becomes
+          afterwards.
         </p>
+
+        <div className="guarantee">
+          <strong>30-day guarantee.</strong> {GUARANTEE}
+        </div>
 
         <div className="plan-grid site-plans">
           <article className="plan-card current">
             <p className="eyebrow">{PLANS.trial.name}</p>
             <div className="plan-price">
-              $0<span> for 14 days</span>
+              Free<span> · {PLANS.trial.minutes} minutes</span>
             </div>
-            <p className="small muted">{PLANS.trial.blurb}</p>
+            <p className="small muted">{PLANS.trial.tagline}</p>
             <ul>
               {PLANS.trial.features.map((f) => (
                 <li key={f}>{f}</li>
@@ -159,30 +171,38 @@ export default async function Home() {
 
           {PAID_PLANS.map((id) => {
             const plan = PLANS[id];
+            const popular = id === "closer_pro";
             return (
-              <article key={id} className="plan-card">
+              <article
+                key={id}
+                className={`plan-card${popular ? " popular" : ""}`}
+              >
+                {popular && <span className="plan-flag">Most reps pick this</span>}
                 <p className="eyebrow">{plan.name}</p>
                 <div className="plan-price">
-                  ${plan.priceUsd}
+                  {money(plan.price)}
                   <span>/mo</span>
+                  <s className="price-anchor">{money(plan.listPrice)}</s>
                 </div>
-                <p className="small muted">{plan.blurb}</p>
+                <p className="small muted">{plan.tagline}</p>
                 <ul>
                   {plan.features.map((f) => (
                     <li key={f}>{f}</li>
                   ))}
                 </ul>
                 <Link href="/register" className="btn small">
-                  Start with {plan.name}
+                  Start on {plan.name}
                 </Link>
+                <span className="plan-annual">
+                  or {money(plan.priceYear)}/year — two months free
+                </span>
               </article>
             );
           })}
         </div>
 
         <p className="small muted" style={{ textAlign: "center", marginTop: 18 }}>
-          Prices are placeholders for now. Billing runs on Paystack as a recurring
-          subscription; the trial does not ask for a card.
+          Billed per user. The trial does not ask for a card.
         </p>
       </section>
 

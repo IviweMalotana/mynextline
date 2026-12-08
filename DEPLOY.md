@@ -59,6 +59,36 @@ Postgres tables; it does not require pgvector.
 No model key is required. Without one, the app returns the best passages and
 assembles an answer from them.
 
+## Paystack setup
+
+Billing needs six plans created in the Paystack dashboard (test or live mode),
+then their codes copied into the environment.
+
+| Plan | Amount | Interval | Env |
+|---|---|---|---|
+| Closer | R599 | monthly | `PAYSTACK_PLAN_CLOSER` |
+| Closer Pro | R1,199 | monthly | `PAYSTACK_PLAN_CLOSER_PRO` |
+| Closer Elite | R2,499 | monthly | `PAYSTACK_PLAN_CLOSER_ELITE` |
+| Closer | R5,990 | annually | `PAYSTACK_PLAN_CLOSER_ANNUAL` |
+| Closer Pro | R11,990 | annually | `PAYSTACK_PLAN_CLOSER_PRO_ANNUAL` |
+| Closer Elite | R24,990 | annually | `PAYSTACK_PLAN_CLOSER_ELITE_ANNUAL` |
+
+Dashboard steps:
+
+1. **Plans** → create the six plans above. The plan amount is what the customer is
+   charged; the app never sends an amount for subscriptions.
+2. **Settings → API Keys & Webhooks** → set the webhook URL to
+   `https://your-app.example.com/api/paystack/webhook`.
+3. Copy the secret key into `PAYSTACK_SECRET_KEY` and each plan code into the six
+   variables. `APP_URL` must be the public origin: it is used for the checkout
+   callback (`/api/billing/callback`).
+4. Run one test charge. The callback verifies the transaction with Paystack
+   before granting the plan, and the webhook records the `charge.success`.
+
+Refunds and cancellations are issued from `/admin`, not the dashboard, so the
+payment record and the workspace stay in sync. A refund pauses the workspace; a
+cancellation keeps access until the paid period ends.
+
 ## Local production check
 
 ```bash
@@ -68,3 +98,30 @@ npx prisma db push
 npm run build
 npm start
 ```
+
+## Windows desktop release
+
+The desktop installer is a different distribution path: it bundles its own
+server and SQLite database, so it needs no hosting.
+
+```bash
+npm install                 # once
+npm run desktop:install     # once, installs Electron
+npm run desktop:dist        # builds desktop/server, then the NSIS installer
+```
+
+Output: `desktop/release/SalesAssist-Setup-<version>.exe`.
+
+Before sharing the installer:
+
+1. Sign it, or expect SmartScreen warnings. electron-builder reads `CSC_LINK`
+   and `CSC_KEY_PASSWORD`.
+2. Smoke test `desktop/release/win-unpacked/Sales Assist.exe`: first run asks for
+   keys, the app serves `http://127.0.0.1:43123`, and quitting stops the server.
+3. Check `%APPDATA%\Sales Assist\server.log` if it fails to start.
+
+The desktop bundle is generated from the same source but with
+`DESKTOP_BUILD=1` (standalone output) and `LOCAL_EDITION=1` (no plan limits).
+Do not ship a build made by `npm run build` alone; it lacks the standalone
+server and the Prisma engine that the installer needs.
+

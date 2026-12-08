@@ -17,11 +17,12 @@ export const env = {
   // dashboard; the UI works with placeholder prices until they are set.
   PAYSTACK_SECRET_KEY: process.env.PAYSTACK_SECRET_KEY ?? "",
   PAYSTACK_PUBLIC_KEY: process.env.PAYSTACK_PUBLIC_KEY ?? "",
-  PAYSTACK_PLAN_WARMUP: process.env.PAYSTACK_PLAN_WARMUP ?? "",
-  PAYSTACK_PLAN_DIAL: process.env.PAYSTACK_PLAN_DIAL ?? "",
-  PAYSTACK_PLAN_PITCH: process.env.PAYSTACK_PLAN_PITCH ?? "",
-  PAYSTACK_PLAN_CLOSE: process.env.PAYSTACK_PLAN_CLOSE ?? "",
-  PAYSTACK_PLAN_OVERTIME: process.env.PAYSTACK_PLAN_OVERTIME ?? "",
+  PAYSTACK_PLAN_CLOSER: process.env.PAYSTACK_PLAN_CLOSER ?? "",
+  PAYSTACK_PLAN_CLOSER_PRO: process.env.PAYSTACK_PLAN_CLOSER_PRO ?? "",
+  PAYSTACK_PLAN_CLOSER_ELITE: process.env.PAYSTACK_PLAN_CLOSER_ELITE ?? "",
+  PAYSTACK_PLAN_CLOSER_ANNUAL: process.env.PAYSTACK_PLAN_CLOSER_ANNUAL ?? "",
+  PAYSTACK_PLAN_CLOSER_PRO_ANNUAL: process.env.PAYSTACK_PLAN_CLOSER_PRO_ANNUAL ?? "",
+  PAYSTACK_PLAN_CLOSER_ELITE_ANNUAL: process.env.PAYSTACK_PLAN_CLOSER_ELITE_ANNUAL ?? "",
   // Legacy names still read by the committed plan catalogue. Kept until the
   // rename in src/lib/plans.ts is committed, so the published build typechecks.
   PAYSTACK_PLAN_STARTER: process.env.PAYSTACK_PLAN_STARTER ?? "",
@@ -40,6 +41,10 @@ export const env = {
   TRIAL_DAYS: Number(process.env.TRIAL_DAYS ?? 14),
   TRIAL_MINUTES: Number(process.env.TRIAL_MINUTES ?? 60),
   TRIAL_DOCS: Number(process.env.TRIAL_DOCS ?? 3),
+
+  // Paystack South Africa settles in rand. Provider costs are quoted in USD,
+  // so the console converts them for margin. Update when the rate moves.
+  USD_TO_ZAR: Number(process.env.USD_TO_ZAR ?? 20),
 
   // Cost estimates shown in the owner portal. Deliberately conservative: use
   // Deepgram's regular streaming rate and DeepSeek's peak rate so a margin that

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sales Assist settings</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #101114;
+        --panel: #17191f;
+        --line: #2a2e38;
+        --text: #f2f3f4;
+        --muted: #a3a9b5;
+        --accent: #c7f36b;
+        --danger: #ff8c8c;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      }
+
+      main {
+        width: min(560px, calc(100vw - 48px));
+        padding: 32px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--panel);
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 24px;
+        font-size: 15px;
+        font-weight: 700;
+      }
+
+      .mark {
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
+        background: var(--accent);
+        color: #101114;
+        font-size: 20px;
+        font-weight: 800;
+      }
+
+      h1 {
+        margin: 0 0 10px;
+        font-size: 24px;
+      }
+
+      p {
+        margin: 0 0 20px;
+        color: var(--muted);
+        font-size: 13.5px;
+        line-height: 1.55;
+      }
+
+      label {
+        display: block;
+        margin-bottom: 8px;
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+
+      input {
+        width: 100%;
+        padding: 12px 14px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #0e0f12;
+        color: var(--text);
+        font: inherit;
+        font-size: 14px;
+        outline: none;
+      }
+
+      input:focus {
+        border-color: var(--accent);
+      }
+
+      .hint {
+        margin: 9px 0 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      code {
+        color: var(--text);
+        font-family: "Cascadia Mono", Consolas, monospace;
+        font-size: 11.5px;
+      }
+
+      #status {
+        min-height: 18px;
+        margin: 12px 0 0;
+        font-size: 12.5px;
+        line-height: 1.4;
+      }
+
+      #status.error {
+        color: var(--danger);
+      }
+
+      #status.ok {
+        color: var(--accent);
+      }
+
+      .actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 18px;
+      }
+
+      button {
+        padding: 10px 16px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        background: var(--accent);
+        color: #101114;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      button:hover {
+        filter: brightness(0.94);
+      }
+
+      button.secondary {
+        border-color: var(--line);
+        background: transparent;
+        color: var(--muted);
+      }
+
+      button.secondary:hover {
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="brand">
+        <span class="mark" aria-hidden="true">⌁</span>
+        Sales Assist
+      </div>
+
+      <h1>Server URL</h1>
+      <p>
+        The extension captures the audio of the current browser tab plus your
+        microphone, then shows coaching cues in the side panel. Sign in to the
+        Sales Assist app in a tab before starting a call.
+      </p>
+
+      <form id="form">
+        <label for="appUrl">Sales Assist URL</label>
+        <input
+          id="appUrl"
+          name="appUrl"
+          type="url"
+          placeholder="https://app.example.com"
+          autocomplete="url"
+          spellcheck="false"
+          required
+        />
+        <p class="hint">
+          Use HTTPS. <code>http://localhost:3000</code> is allowed for local
+          development. Saving asks Chrome for access to this server only.
+        </p>
+
+        <p id="status" role="status"></p>
+
+        <div class="actions">
+          <button type="button" id="openApp" class="secondary">Open app</button>
+          <button type="submit">Save</button>
+        </div>
+      </form>
+
+      <p class="hint" style="margin-top: 18px; line-height: 1.55">
+        The extension needs microphone and tab-audio permission. Use headphones
+        so the microphone does not hear the call through your speakers. It works
+        with browser calls (Meet, Zoom web, Teams web), not native desktop apps.
+      </p>
+
+      <div class="actions" style="justify-content: flex-start; margin-top: 12px">
+        <button type="button" id="micPermission" class="secondary">
+          Allow microphone
+        </button>
+      </div>
+    </main>
+
+    <script src="options.js"></script>
+  </body>
+</html>
