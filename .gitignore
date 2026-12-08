@@ -1,8 +1,8 @@
 node_modules/
 .next/
-out/
-build/
-dist/
+/out/
+/build/
+/dist/
 *.log
 .env
 .env.*
@@ -17,3 +17,14 @@ prisma/*.db
 # Local design screenshots
 .shots/
 build.log
+
+# Desktop shell
+desktop/node_modules/
+desktop/server/
+desktop/release/
+desktop/dist/
+desktop/out/
+
+# Locally packed Chrome extension
+extension.crx
+extension.pem

@@ -10,3 +10,5 @@ prisma/*.db
 .shots
 build.log
 tools
+desktop
+extension

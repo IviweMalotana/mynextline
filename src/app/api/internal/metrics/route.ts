@@ -98,8 +98,8 @@ export async function GET(request: Request) {
       (sum, plan) => sum + (counts.get(plan) ?? 0),
       0
     );
-    const mrrUsd = PAID_PLANS.reduce(
-      (sum, plan) => sum + (counts.get(plan) ?? 0) * PLANS[plan as PlanId].priceUsd,
+    const mrr = PAID_PLANS.reduce(
+      (sum, plan) => sum + (counts.get(plan) ?? 0) * PLANS[plan as PlanId].price,
       0
     );
 
@@ -109,9 +109,9 @@ export async function GET(request: Request) {
         version: 1,
         generatedAt: new Date().toISOString(),
         revenue: {
-          currency: "USD",
-          mrr: mrrUsd,
-          arr: mrrUsd * 12,
+          currency: "ZAR",
+          mrr,
+          arr: mrr * 12,
           activeSubscriptions: paidCount,
           pastDue: 0,
           trialing: counts.get("trial") ?? 0,

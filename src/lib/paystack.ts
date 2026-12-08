@@ -6,12 +6,52 @@ export interface PaystackInit {
   reference: string;
 }
 
+interface PaystackResponse<T> {
+  status?: boolean;
+  message?: string;
+  data?: T;
+}
+
+async function call<T>(
+  path: string,
+  init: RequestInit = {}
+): Promise<PaystackResponse<T> | null> {
+  if (!features.paystack) return null;
+
+  try {
+    const res = await fetch(`https://api.paystack.co${path}`, {
+      ...init,
+      headers: {
+        authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`,
+        "content-type": "application/json",
+        ...(init.headers ?? {}),
+      },
+      cache: "no-store",
+    });
+
+    if (!res.ok) {
+      console.error(
+        "[paystack]",
+        path,
+        res.status,
+        (await res.text().catch(() => "")).slice(0, 300)
+      );
+      return null;
+    }
+
+    return (await res.json()) as PaystackResponse<T>;
+  } catch (error) {
+    console.error("[paystack]", path, (error as Error).message);
+    return null;
+  }
+}
+
 /**
  * Paystack recurring billing.
  *
  * A plan code turns one payment into a subscription, so the checkout is a
  * normal transaction initialize with `plan` set. The webhook then owns the
- * subscription lifecycle.
+ * subscription lifecycle, and the callback route records the first charge.
  */
 export async function initializeSubscription(args: {
   email: string;
@@ -20,35 +60,114 @@ export async function initializeSubscription(args: {
 }): Promise<PaystackInit | null> {
   if (!features.paystack || !args.planCode) return null;
 
-  const res = await fetch("https://api.paystack.co/transaction/initialize", {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${env.PAYSTACK_SECRET_KEY}`,
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      email: args.email,
-      plan: args.planCode,
-      callback_url: `${env.APP_URL}/app/billing?paid=1`,
-      metadata: { companyId: args.companyId },
-    }),
-    cache: "no-store",
-  });
+  const body = await call<{ authorization_url?: string; reference?: string }>(
+    "/transaction/initialize",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        email: args.email,
+        plan: args.planCode,
+        callback_url: `${env.APP_URL}/api/billing/callback`,
+        metadata: { companyId: args.companyId },
+      }),
+    }
+  );
 
-  if (!res.ok) {
-    console.error("[paystack] initialize failed", res.status, (await res.text()).slice(0, 300));
+  if (!body?.status || !body.data?.authorization_url || !body.data.reference) {
     return null;
   }
 
-  const data = (await res.json()) as {
-    status?: boolean;
-    data?: { authorization_url?: string; reference?: string };
-  };
-  if (!data.status || !data.data?.authorization_url || !data.data.reference) return null;
   return {
-    authorizationUrl: data.data.authorization_url,
-    reference: data.data.reference,
+    authorizationUrl: body.data.authorization_url,
+    reference: body.data.reference,
   };
+}
+
+export interface VerifiedTransaction {
+  reference: string;
+  status: string;
+  amount: number;
+  currency: string;
+  customerCode: string | null;
+  planCode: string | null;
+  companyId: string | null;
+  paidAt: Date | null;
+}
+
+/** Confirm a transaction server-side. Never trust the callback query string. */
+export async function verifyTransaction(
+  reference: string
+): Promise<VerifiedTransaction | null> {
+  const body = await call<{
+    reference?: string;
+    status?: string;
+    amount?: number;
+    currency?: string;
+    paid_at?: string;
+    customer?: { customer_code?: string };
+    plan?: { plan_code?: string } | string;
+    metadata?: { companyId?: string } | string;
+  }>(`/transaction/verify/${encodeURIComponent(reference)}`);
+
+  const data = body?.data;
+  if (!body?.status || !data?.reference) return null;
+
+  const planCode =
+    typeof data.plan === "string"
+      ? data.plan
+      : data.plan?.plan_code ?? null;
+
+  const metadata =
+    typeof data.metadata === "string"
+      ? (JSON.parse(data.metadata || "{}") as { companyId?: string })
+      : data.metadata ?? {};
+
+  return {
+    reference: data.reference,
+    status: data.status ?? "unknown",
+    amount: data.amount ?? 0,
+    currency: data.currency ?? "ZAR",
+    customerCode: data.customer?.customer_code ?? null,
+    planCode,
+    companyId: metadata.companyId ?? null,
+    paidAt: data.paid_at ? new Date(data.paid_at) : null,
+  };
+}
+
+/** Full refund of a charge. Used by the 30-day guarantee. */
+export async function refundTransaction(
+  reference: string,
+  note: string
+): Promise<boolean> {
+  const body = await call("/refund", {
+    method: "POST",
+    body: JSON.stringify({ transaction: reference, merchant_note: note }),
+  });
+  return Boolean(body?.status);
+}
+
+/** The email token is required by Paystack to disable a subscription. */
+async function fetchEmailToken(code: string): Promise<string | null> {
+  const body = await call<{ email_token?: string }>(
+    `/subscription/${encodeURIComponent(code)}`
+  );
+  return body?.data?.email_token ?? null;
+}
+
+/** Stop future charges. Returns false if Paystack refused or no code is stored. */
+export async function disableSubscription(
+  code: string | null | undefined
+): Promise<boolean> {
+  if (!code) return false;
+
+  const token = await fetchEmailToken(code);
+  if (!token) return false;
+
+  const body = await call("/subscription/disable", {
+    method: "POST",
+    body: JSON.stringify({ code, token }),
+  });
+  return Boolean(body?.status);
 }
 
 /** Paystack signs the raw webhook body with HMAC-SHA512. */

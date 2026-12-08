@@ -23,6 +23,21 @@ function parseCues(raw: string): Cue[] | null {
   }
 }
 
+interface Citation {
+  documentName?: string;
+  text?: string;
+}
+
+function parseCitations(raw: string): Citation[] {
+  try {
+    const value = JSON.parse(raw) as unknown;
+    if (!Array.isArray(value)) return [];
+    return value.filter((item): item is Citation => Boolean(item && typeof item === "object"));
+  } catch {
+    return [];
+  }
+}
+
 export default async function SessionPage({
   params,
 }: {
@@ -113,22 +128,49 @@ export default async function SessionPage({
       ) : (
         <div className="panel">
           <div className="thread">
-            {session.messages.map((message) => (
-              <div
-                key={message.id}
-                className={`msg ${message.role === "user" ? "user" : "assistant"}`}
-              >
-                <span className="msg-avatar">
-                  {message.role === "user" ? "You" : "SA"}
-                </span>
-                <div className="msg-body">
-                  <div className="msg-name">
-                    {message.role === "user" ? "You" : "Sales Assist"}
-                  </div>
-                  <div className="bubble">{message.content}</div>
-                </div>
+            {session.messages.length === 0 && (
+              <div className="empty">
+                Ask the first question. Answers are grounded in your uploaded
+                files.
               </div>
-            ))}
+            )}
+            {session.messages.map((message) => {
+              const citations =
+                message.role === "user" ? [] : parseCitations(message.citations);
+              return (
+                <div
+                  key={message.id}
+                  className={`msg ${message.role === "user" ? "user" : "assistant"}`}
+                >
+                  <span className="msg-avatar">
+                    {message.role === "user" ? "You" : "SA"}
+                  </span>
+                  <div className="msg-body">
+                    <div className="msg-name">
+                      {message.role === "user" ? "You" : "Sales Assist"}
+                    </div>
+                    <div className="bubble">{message.content}</div>
+                    {citations.length > 0 && (
+                      <div className="citations">
+                        {citations.map((citation, i) => (
+                          <div
+                            key={`${message.id}-${i}`}
+                            className="citation"
+                          >
+                            <div className="citation-head">
+                              Source · {citation.documentName ?? "Company file"}
+                            </div>
+                            <div className="citation-text">
+                              {citation.text ?? ""}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
             <div id="latest" />
           </div>
           <AskForm sessionId={session.id} />

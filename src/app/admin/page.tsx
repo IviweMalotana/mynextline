@@ -3,39 +3,111 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/guards";
 import { isPlatformAdmin } from "@/lib/platform";
 import { db } from "@/lib/db";
-import { PLANS, PAID_PLANS, planFor } from "@/lib/plans";
-import { resetCompanyUsage, updateCompanyPlan } from "@/app/actions/admin";
+import { PLANS, PAID_PLANS, isPaidPlan, money, normalizePlanId, planFor } from "@/lib/plans";
+import { usageState } from "@/lib/billing";
+import {
+  cancelCompanySubscription,
+  grantCompanyMinutes,
+  refundCompanyPayment,
+  resetCompanyUsage,
+  updateCompanyPlan,
+} from "@/app/actions/admin";
+import { features, env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
+const DAY = 24 * 60 * 60 * 1000;
+
+function zar(value: number, decimals = 2): string {
+  return money(value, decimals);
+}
+
+function ago(date: Date | null): string {
+  if (!date) return "never";
+  const days = Math.floor((Date.now() - date.getTime()) / DAY);
+  if (days <= 0) return "today";
+  if (days === 1) return "yesterday";
+  return `${days}d ago`;
+}
+
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: { refund?: string; cancel?: string };
+}) {
   const user = await requireUser();
   if (!isPlatformAdmin(user.email)) notFound();
+
+  const cutoff = new Date(Date.now() - 30 * DAY);
 
   const companies = await db.company.findMany({
     orderBy: { createdAt: "desc" },
     include: {
       members: { include: { user: true }, take: 1 },
       _count: { select: { documents: true, sessions: true } },
-      usage: { select: { costUsd: true, seconds: true, tokensIn: true, tokensOut: true } },
+      usage: {
+        where: { createdAt: { gte: cutoff } },
+        select: { costUsd: true },
+      },
+      payments: { orderBy: { createdAt: "desc" }, take: 1 },
     },
   });
 
-  const totalCost = companies.reduce(
-    (sum, c) => sum + c.usage.reduce((s, u) => s + u.costUsd, 0),
-    0
-  );
-  const totalMinutes = companies.reduce((sum, c) => sum + c.minutesUsed, 0);
+  const rows = companies.map((company) => {
+    const wallet = usageState(company);
+    const plan = planFor(company.plan);
+    const revenue = isPaidPlan(company.plan) ? plan.price : 0;
+    // Provider costs are billed in USD; the console reports rand.
+    const costUsd = company.usage.reduce((sum, u) => sum + u.costUsd, 0);
+    const cost = costUsd * env.USD_TO_ZAR;
+    const owner = company.members[0]?.user ?? null;
+    const silent =
+      Boolean(company.lastActiveAt) &&
+      Date.now() - company.lastActiveAt!.getTime() > 14 * DAY;
+
+    return {
+      company,
+      wallet,
+      plan,
+      revenue,
+      cost,
+      margin: revenue - cost,
+      owner,
+      silent,
+      negative: revenue > 0 && cost > revenue,
+      nearLimit: wallet.percent >= 90 && company.plan !== "paused",
+    };
+  });
+
+  const paying = rows.filter((r) => r.revenue > 0);
+  const mrr = paying.reduce((sum, r) => sum + r.revenue, 0);
+  const providerCost = rows.reduce((sum, r) => sum + r.cost, 0);
+  const margin = mrr - providerCost;
+  const trialCount = rows.filter((r) => r.company.plan === "trial").length;
+  const pausedCount = rows.filter((r) => r.company.plan === "paused").length;
+
+  const attention = rows.filter((r) => r.negative || r.silent || r.nearLimit);
+
+  const monthlyCodes = [
+    env.PAYSTACK_PLAN_CLOSER,
+    env.PAYSTACK_PLAN_CLOSER_PRO,
+    env.PAYSTACK_PLAN_CLOSER_ELITE,
+  ].filter(Boolean).length;
+  const annualCodes = [
+    env.PAYSTACK_PLAN_CLOSER_ANNUAL,
+    env.PAYSTACK_PLAN_CLOSER_PRO_ANNUAL,
+    env.PAYSTACK_PLAN_CLOSER_ELITE_ANNUAL,
+  ].filter(Boolean).length;
 
   return (
     <div className="admin-page">
       <header className="admin-head">
         <div>
-          <p className="small muted">Owner portal</p>
-          <h1>Workspaces &amp; AI spend</h1>
+          <p className="small muted">Owner console</p>
+          <h1>Revenue, spend &amp; minutes</h1>
           <p className="small muted">
-            {companies.length} workspaces · {totalMinutes} coached minutes this period ·
-            ${totalCost.toFixed(2)} estimated provider cost
+            {paying.length} paying · {trialCount} trial · {pausedCount} paused ·
+            provider spend for the last 30 days
           </p>
         </div>
         <Link href="/app" className="btn secondary small">
@@ -43,57 +115,217 @@ export default async function AdminPage() {
         </Link>
       </header>
 
+      {searchParams.refund && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          {searchParams.refund === "ok" &&
+            "Refund queued with Paystack. The workspace is paused."}
+          {searchParams.refund === "failed" &&
+            "Paystack refused the refund. Check the transaction in the dashboard."}
+          {searchParams.refund === "no-payment" &&
+            "There is no successful payment on this workspace to refund."}
+        </div>
+      )}
+      {searchParams.cancel && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          {searchParams.cancel === "ok" &&
+            "Subscription disabled. Access continues until the paid period ends."}
+          {searchParams.cancel === "failed" &&
+            "Paystack could not disable the subscription. Check the dashboard."}
+          {searchParams.cancel === "no-subscription" &&
+            "No Paystack subscription code is stored for this workspace."}
+        </div>
+      )}
+
+      <div className="stat-grid">
+        <div className="stat-card">
+          <div className="stat-label">MRR</div>
+          <div className="stat-value">{zar(mrr)}</div>
+          <div className="stat-sub">{paying.length} paying workspaces</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Provider cost</div>
+          <div className="stat-value">{zar(providerCost)}</div>
+          <div className="stat-sub">Deepgram + model, last 30 days</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-label">Gross margin</div>
+          <div className="stat-value">
+            {mrr > 0 ? `${Math.round((margin / mrr) * 100)}%` : "—"}
+          </div>
+          <div className="stat-sub">{zar(margin)} left after providers</div>
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <h2>Billing setup</h2>
+          <span className={`badge ${features.paystack ? "accent" : "warn"}`}>
+            {features.paystack ? "Paystack connected" : "No secret key"}
+          </span>
+        </div>
+        <div className="panel-body small muted">
+          <p style={{ marginTop: 0 }}>
+            Monthly plan codes: {monthlyCodes}/3 · annual plan codes:{" "}
+            {annualCodes}/3 · webhook{" "}
+            <span className="mono">/api/paystack/webhook</span> · callback{" "}
+            <span className="mono">/api/billing/callback</span>
+          </p>
+          <p style={{ margin: 0 }}>
+            Refunds and cancellations call Paystack directly. A refund pauses the
+            workspace; a cancellation keeps access until the paid period ends.
+          </p>
+        </div>
+      </div>
+
+      {attention.length > 0 && (        <div className="panel">
+          <div className="panel-head">
+            <h2>Needs a look</h2>
+            <span className="badge warn">{attention.length}</span>
+          </div>
+          <div className="panel-body">
+            <ul className="console-flags">
+              {attention.map((row) => (
+                <li key={row.company.id}>
+                  <strong>{row.company.name}</strong>
+                  {row.negative && (
+                    <span className="flag danger">
+                      cost {zar(row.cost)} &gt; plan {zar(row.revenue)}
+                    </span>
+                  )}
+                  {row.nearLimit && (
+                    <span className="flag">
+                      {row.wallet.remaining} min left
+                    </span>
+                  )}
+                  {row.silent && (
+                    <span className="flag">silent since {ago(row.company.lastActiveAt)}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
       <div className="panel">
         <div className="panel-head">
           <h2>Workspaces</h2>
-          <span className="badge">{companies.length}</span>
+          <span className="badge">{rows.length}</span>
         </div>
         <div className="panel-body tight admin-table-wrap">
           <table className="admin-table">
             <thead>
               <tr>
                 <th>Workspace</th>
-                <th>Owner</th>
                 <th>Plan</th>
                 <th>Minutes</th>
-                <th>Files / calls</th>
-                <th>Est. cost</th>
-                <th>Change</th>
+                <th>Revenue</th>
+                <th>Cost</th>
+                <th>Margin</th>
+                <th>Billing</th>
+                <th>Last active</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {companies.map((company) => {
-                const owner = company.members[0]?.user;
-                const usage = planFor(company.plan);
-                const cost = company.usage.reduce((s, u) => s + u.costUsd, 0);
+              {rows.map((row) => {
+                const { company, wallet } = row;
+                const selectedPlan =
+                  company.plan === "paused"
+                    ? "paused"
+                    : normalizePlanId(company.plan) ?? "trial";
                 return (
                   <tr key={company.id}>
                     <td>
                       <strong>{company.name}</strong>
                       <div className="small muted">
-                        {company.plan === "trial" && company.trialEndsAt
-                          ? `trial ends ${company.trialEndsAt.toLocaleDateString("en-GB")}`
-                          : company.plan}
+                        {row.owner?.email ?? "no owner"}
+                      </div>
+                      <div className="small muted">
+                        {company._count.documents} files · {company._count.sessions} sessions
                       </div>
                     </td>
+                    <td>
+                      <span className="badge">{wallet.planName}</span>
+                      {company.trialEndsAt && company.plan === "trial" && (
+                        <div className="small muted">
+                          ends {company.trialEndsAt.toLocaleDateString("en-GB")}
+                        </div>
+                      )}
+                    </td>
+                    <td>
+                      <strong>{wallet.used}</strong>
+                      <span className="muted"> / {wallet.limit}</span>
+                      <div className="small muted">{wallet.remaining} left</div>
+                      <div className="usage-bar" style={{ marginTop: 6, width: 90 }}>
+                        <span
+                          className={wallet.percent >= 90 ? "danger" : undefined}
+                          style={{ width: `${wallet.percent}%` }}
+                        />
+                      </div>
+                      {wallet.bonus > 0 && (
+                        <div className="small muted">+{wallet.bonus} credits</div>
+                      )}
+                    </td>
+                    <td>
+                      {row.revenue > 0 ? zar(row.revenue) : "—"}
+                      <div className="small muted">{company.plan}</div>
+                    </td>
+                    <td>{zar(row.cost)}</td>
+                    <td className={row.margin < 0 ? "console-negative" : undefined}>
+                      {row.revenue > 0 ? zar(row.margin) : "—"}
+                    </td>
                     <td className="small">
-                      {owner?.name ?? "—"}
-                      <div className="muted">{owner?.email ?? ""}</div>
+                      {row.company.payments[0] ? (
+                        <>
+                          <div>
+                            {zar(row.company.payments[0].amountCents / 100)} ·{" "}
+                            {row.company.payments[0].interval}
+                          </div>
+                          <div className="muted">
+                            {row.company.payments[0].createdAt.toLocaleDateString(
+                              "en-GB"
+                            )}{" "}
+                            · {row.company.payments[0].status}
+                          </div>
+                          {row.company.payments[0].status === "success" && (
+                            <form
+                              action={refundCompanyPayment}
+                              style={{ marginTop: 6 }}
+                            >
+                              <input
+                                type="hidden"
+                                name="companyId"
+                                value={company.id}
+                              />
+                              <button className="link-button" type="submit">
+                                Refund last payment
+                              </button>
+                            </form>
+                          )}
+                        </>
+                      ) : (
+                        <span className="muted">no payments</span>
+                      )}
+                      {company.paystackSubscriptionCode && !company.cancelAtPeriodEnd && (
+                        <form action={cancelCompanySubscription} style={{ marginTop: 6 }}>
+                          <input type="hidden" name="companyId" value={company.id} />
+                          <button className="link-button" type="submit">
+                            Cancel subscription
+                          </button>
+                        </form>
+                      )}
+                      {company.cancelAtPeriodEnd && (
+                        <div className="flag" style={{ marginTop: 6 }}>
+                          cancels at period end
+                        </div>
+                      )}
                     </td>
-                    <td>
-                      <span className="badge">{usage.name}</span>
-                    </td>
-                    <td>
-                      {company.minutesUsed} / {company.monthlyMinutes}
-                    </td>
-                    <td>
-                      {company._count.documents} / {company._count.sessions}
-                    </td>
-                    <td>${cost.toFixed(3)}</td>
+                    <td className="small">{ago(company.lastActiveAt)}</td>
                     <td>
                       <form action={updateCompanyPlan} className="admin-actions">
                         <input type="hidden" name="companyId" value={company.id} />
-                        <select name="plan" defaultValue={company.plan}>
+                        <select name="plan" defaultValue={selectedPlan}>
                           <option value="trial">Trial</option>
                           {PAID_PLANS.map((id) => (
                             <option key={id} value={id}>
@@ -104,6 +336,20 @@ export default async function AdminPage() {
                         </select>
                         <button className="btn small" type="submit">
                           Save
+                        </button>
+                      </form>
+                      <form action={grantCompanyMinutes} className="admin-actions">
+                        <input type="hidden" name="companyId" value={company.id} />
+                        <input
+                          name="minutes"
+                          type="number"
+                          min={1}
+                          max={10000}
+                          placeholder="Minutes"
+                          aria-label="Minutes to credit"
+                        />
+                        <button className="link-button" type="submit">
+                          Add credit
                         </button>
                       </form>
                       <form action={resetCompanyUsage} style={{ marginTop: 6 }}>
@@ -122,8 +368,9 @@ export default async function AdminPage() {
       </div>
 
       <p className="small muted" style={{ marginTop: 12 }}>
-        Cost is estimated from DeepSeek tokens and Deepgram minutes at the rates in
-        <span className="mono"> src/lib/env.ts</span>. It is a budget number, not an invoice.
+        Provider cost is estimated in USD from DeepSeek tokens and Deepgram minutes,
+        then converted at R{env.USD_TO_ZAR}/$ (<span className="mono">USD_TO_ZAR</span>
+        ). It is a budget number, not an invoice.
       </p>
     </div>
   );

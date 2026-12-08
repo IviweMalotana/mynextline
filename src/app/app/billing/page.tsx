@@ -2,45 +2,95 @@ import Link from "next/link";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { usageState } from "@/lib/billing";
-import { PAID_PLANS, PLANS, planFor } from "@/lib/plans";
+import {
+  FOUNDING_SEATS,
+  GUARANTEE,
+  PAID_PLANS,
+  PLANS,
+  TOP_UPS,
+  isPaidPlan,
+  money,
+  normalizePlanId,
+  planFor,
+} from "@/lib/plans";
 import { features } from "@/lib/env";
+import { rollPeriod } from "@/lib/meter";
+import { cancelSubscription } from "@/app/actions/billing";
 
 export const dynamic = "force-dynamic";
+
+const localEdition = process.env.LOCAL_EDITION === "1";
 
 export default async function BillingPage({
   searchParams,
 }: {
-  searchParams: { demo?: string; limit?: string; paid?: string };
+  searchParams: {
+    demo?: string;
+    limit?: string;
+    paid?: string;
+    paused?: string;
+    failed?: string;
+    cancelFailed?: string;
+  };
 }) {
   const user = await requireUser();
+  await rollPeriod(user.companyId);
+
   const company = await db.company.findUnique({ where: { id: user.companyId } });
   if (!company) return null;
 
   const usage = usageState(company);
   const current = planFor(company.plan);
-  const pct = Math.min(100, Math.round((usage.used / Math.max(1, usage.limit)) * 100));
+  const resets = new Date(company.periodStartedAt.getTime() + 30 * 86400000);
 
   return (
     <div>
       <div className="page-head">
         <div>
-          <h1>Plan &amp; usage</h1>
-          <p>Coached minutes reset every 30 days. Unused minutes do not roll over.</p>
+          <h1>Plan &amp; minutes</h1>
+          <p>
+            One more closed deal a month, with a coach in your ear. Minutes reset
+            every 30 days; unused plan minutes roll over once.
+          </p>
         </div>
         <span className={`badge ${usage.blocked ? "warn" : "accent"}`}>
           {usage.planName}
         </span>
       </div>
 
+      {searchParams.paused && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          This workspace is paused. Pick a plan below to start coaching again.
+        </div>
+      )}
+      {company.cancelAtPeriodEnd && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          Subscription cancelled. You keep access until{" "}
+          {resets.toLocaleDateString("en-GB")}; nothing renews after that.
+        </div>
+      )}
+      {searchParams.failed && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          The payment was not completed, so nothing changed. You can try again
+          below.
+        </div>
+      )}
+      {searchParams.cancelFailed && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          We could not reach Paystack to cancel. Email us and we will stop it
+          manually.
+        </div>
+      )}
       {searchParams.limit && (
         <div className="notice" style={{ marginBottom: 14 }}>
-          You have used all the minutes on this plan. Choose one below to keep coaching.
+          You have used every minute on this plan. Top up or move up a plan to keep
+          coaching.
         </div>
       )}
       {searchParams.demo && (
         <div className="notice" style={{ marginBottom: 14 }}>
           Billing is not connected on this deployment yet. The buttons below are ready
-          for Paystack keys and plan codes; nothing will be charged.
+          for Paystack plan codes; nothing will be charged.
         </div>
       )}
       {searchParams.paid && (
@@ -50,69 +100,179 @@ export default async function BillingPage({
         </div>
       )}
 
-      <div className="panel">
-        <div className="panel-head">
-          <h2>This period</h2>
-          <span className="small muted">
-            {company.plan === "trial" && company.trialEndsAt
-              ? `Trial ends ${company.trialEndsAt.toLocaleDateString("en-GB")}`
-              : `Resets ${new Date(company.periodStartedAt.getTime() + 30 * 86400000).toLocaleDateString("en-GB")}`}
-          </span>
-        </div>
-        <div className="panel-body">
-          <div className="usage-line">
-            <strong>
-              {usage.used} / {usage.limit} minutes
-            </strong>
-            <span className="muted small">{usage.remaining} left</span>
+      <div className="wallet-grid">
+        <div className="panel">
+          <div className="panel-head">
+            <h2>This period</h2>
+            <span className="small muted">
+              {company.plan === "trial" && company.trialEndsAt
+                ? `Trial ends ${company.trialEndsAt.toLocaleDateString("en-GB")}`
+                : `Resets ${resets.toLocaleDateString("en-GB")}`}
+            </span>
           </div>
-          <div className="usage-bar">
-            <span style={{ width: `${pct}%` }} />
-          </div>
-          <p className="small muted" style={{ marginTop: 12 }}>
-            {current.name} · {current.seats} seat{current.seats === 1 ? "" : "s"} ·{" "}
-            {current.documents} files
-          </p>
-        </div>
-      </div>
-
-      <div className="plan-grid">
-        {PAID_PLANS.map((id) => {
-          const plan = PLANS[id];
-          const isCurrent = company.plan === id;
-          return (
-            <article key={id} className={`plan-card${isCurrent ? " current" : ""}`}>
-              <p className="eyebrow">{plan.name}</p>
-              <div className="plan-price">
-                ${plan.priceUsd}
-                <span>/mo</span>
+          <div className="panel-body">
+            <div className="usage-line">
+              <strong>
+                {usage.used} / {usage.limit} minutes
+              </strong>
+              <span className="muted small">{usage.remaining} left</span>
+            </div>
+            <div className="usage-bar">
+              <span
+                className={usage.percent >= 90 ? "danger" : undefined}
+                style={{ width: `${usage.percent}%` }}
+              />
+            </div>
+            <dl className="wallet-breakdown">
+              <div>
+                <dt>Plan grant</dt>
+                <dd>{usage.included} min</dd>
               </div>
-              <p className="small muted">{plan.blurb}</p>
-              <ul>
-                {plan.features.map((f) => (
-                  <li key={f}>{f}</li>
-                ))}
-              </ul>
-              {isCurrent ? (
-                <span className="badge accent">Current plan</span>
-              ) : (
-                <Link
-                  className="btn small"
-                  href={`/api/billing/checkout?plan=${id}`}
-                >
-                  Choose {plan.name}
-                </Link>
-              )}
-            </article>
-          );
-        })}
+              <div>
+                <dt>Carried over</dt>
+                <dd>{usage.carry} min</dd>
+              </div>
+              <div>
+                <dt>Top-ups &amp; credits</dt>
+                <dd>{usage.bonus} min</dd>
+              </div>
+              <div>
+                <dt>Used</dt>
+                <dd>{usage.used} min</dd>
+              </div>
+            </dl>
+            <p className="small muted" style={{ margin: "12px 0 0" }}>
+              {current.name} · {current.minutes.toLocaleString("en-GB")} coached
+              minutes · {current.documents} company files
+            </p>
+          </div>
+        </div>
+
+        <div className="panel">
+          <div className="panel-head">
+            <h2>Top-up packs</h2>
+            <span className="badge">One-off</span>
+          </div>
+          <div className="panel-body">
+            <div className="topup-list">
+              {TOP_UPS.map((pack) => (
+                <div key={pack.minutes} className="topup-row">
+                  <span>
+                    <strong>{pack.minutes} min</strong>
+                    <span className="small muted">
+                      {" "}
+                      · {money(pack.price / pack.minutes, 2)}/min
+                    </span>
+                  </span>
+                  <span className="small">{money(pack.price)}</span>
+                </div>
+              ))}
+            </div>
+            <p className="small muted" style={{ margin: "12px 0 0" }}>
+              Top-ups land in your wallet and never expire. Purchases open when
+              billing is enabled; until then, ask support to credit your account.
+            </p>
+          </div>
+        </div>
       </div>
 
-      <p className="small muted" style={{ marginTop: 14 }}>
-        Prices are placeholders. Billing runs on Paystack as a recurring subscription;
-        the free trial does not ask for a card.
-        {!features.paystack && " Paystack is not configured on this deployment."}
-      </p>
+      {localEdition ? (
+        <div className="panel">
+          <div className="panel-head">
+            <h2>Local edition</h2>
+          </div>
+          <div className="panel-body">
+            <p className="small muted" style={{ margin: 0 }}>
+              This copy of Sales Assist runs on your PC, with no plan limits and no
+              billing. Add or change your Deepgram and AI keys from{" "}
+              <strong>File &rarr; Settings</strong> in the desktop app.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="guarantee">
+            <strong>30-day guarantee.</strong> {GUARANTEE}
+          </div>
+
+          <p className="small muted" style={{ margin: "18px 0 0" }}>
+            Founding-cohort pricing, locked for life for the first {FOUNDING_SEATS}{" "}
+            users. The struck-through price is what it becomes afterwards.
+          </p>
+
+          <div className="plan-grid plan-grid-three">
+            {PAID_PLANS.map((id) => {
+              const plan = PLANS[id];
+              const isCurrent = normalizePlanId(company.plan) === id;
+              const isPopular = id === "closer_pro";
+              return (
+                <article
+                  key={id}
+                  className={`plan-card${isCurrent ? " current" : ""}${
+                    isPopular ? " popular" : ""
+                  }`}
+                >
+                  {isPopular && <span className="plan-flag">Most reps pick this</span>}
+                  <p className="eyebrow">{plan.name}</p>
+                  <div className="plan-price">
+                    {money(plan.price)}
+                    <span>/mo</span>
+                    <s className="price-anchor">{money(plan.listPrice)}</s>
+                  </div>
+                  <p className="small muted">{plan.tagline}</p>
+                  <ul>
+                    {plan.features.map((f) => (
+                      <li key={f}>{f}</li>
+                    ))}
+                  </ul>
+                  {isCurrent ? (
+                    <span className="badge accent">Current plan</span>
+                  ) : (
+                    <Link
+                      className="btn small"
+                      href={`/api/billing/checkout?plan=${id}`}
+                    >
+                      Start on {plan.name}
+                    </Link>
+                  )}
+                  <Link
+                    className="plan-annual"
+                    href={`/api/billing/checkout?plan=${id}&interval=year`}
+                  >
+                    or {money(plan.priceYear)}/year — two months free
+                  </Link>
+                </article>
+              );
+            })}
+          </div>
+
+          <p className="small muted" style={{ marginTop: 14 }}>
+            Billing runs on Paystack as a recurring subscription.
+            {!features.paystack && " Paystack is not configured on this deployment."}
+          </p>
+
+          {isPaidPlan(company.plan) &&
+            company.paystackSubscriptionCode &&
+            !company.cancelAtPeriodEnd && (
+              <div className="panel" style={{ marginTop: 14 }}>
+                <div className="panel-head">
+                  <h2>Subscription</h2>
+                </div>
+                <div className="panel-body">
+                  <p className="small muted" style={{ marginTop: 0 }}>
+                    Cancelling stops future charges. You keep access until{" "}
+                    {resets.toLocaleDateString("en-GB")}.
+                  </p>
+                  <form action={cancelSubscription}>
+                    <button className="btn secondary small" type="submit">
+                      Cancel subscription
+                    </button>
+                  </form>
+                </div>
+              </div>
+            )}
+        </>
+      )}
     </div>
   );
 }

@@ -1,13 +1,18 @@
 import { NextResponse } from "next/server";
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUserFromRequest } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { coachTurn } from "@/lib/coaching/coach";
 import { ensurePlaybook } from "@/lib/coaching/playbook";
 import { recordUsage } from "@/lib/usage";
+import { corsHeaders, preflight } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const maxDuration = 60;
+
+export async function OPTIONS(req: Request) {
+  return preflight(req);
+}
 
 /**
  * One final transcript segment in, one coaching cue out.
@@ -17,8 +22,11 @@ export const maxDuration = 60;
  * downloaded later.
  */
 export async function POST(req: Request) {
-  const user = await getCurrentUser();
-  if (!user) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  const cors = corsHeaders(req);
+  const user = await getCurrentUserFromRequest(req);
+  if (!user) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: cors });
+  }
 
   const body = (await req.json().catch(() => null)) as
     | { sessionId?: string; text?: string }
@@ -26,15 +34,23 @@ export async function POST(req: Request) {
   const sessionId = body?.sessionId;
   const text = body?.text?.replace(/\s+/g, " ").trim();
   if (!sessionId || !text) {
-    return NextResponse.json({ error: "sessionId and text are required" }, { status: 400 });
+    return NextResponse.json(
+      { error: "sessionId and text are required" },
+      { status: 400, headers: cors }
+    );
   }
 
   const session = await db.session.findFirst({
     where: { id: sessionId, companyId: user.companyId },
   });
-  if (!session) return NextResponse.json({ error: "not found" }, { status: 404 });
+  if (!session) {
+    return NextResponse.json({ error: "not found" }, { status: 404, headers: cors });
+  }
   if (session.endedAt) {
-    return NextResponse.json({ error: "This call has ended." }, { status: 409 });
+    return NextResponse.json(
+      { error: "This call has ended." },
+      { status: 409, headers: cors }
+    );
   }
 
   await db.message.create({
@@ -91,5 +107,8 @@ export async function POST(req: Request) {
     });
   }
 
-  return NextResponse.json({ cues: result.cues, model: result.model });
+  return NextResponse.json(
+    { cues: result.cues, model: result.model },
+    { headers: cors }
+  );
 }

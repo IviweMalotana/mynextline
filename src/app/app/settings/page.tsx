@@ -6,6 +6,8 @@ import { logout } from "@/app/actions/auth";
 
 export const dynamic = "force-dynamic";
 
+const localEdition = process.env.LOCAL_EDITION === "1";
+
 export default async function SettingsPage() {
   const user = await requireUser();
   const [documents, chunks, sessions] = await Promise.all([
@@ -88,8 +90,19 @@ export default async function SettingsPage() {
             <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>
               No model key is configured. Sales Assist still retrieves the best
               passages and assembles an answer from them, but it will not write
-              new prose. Add <code>ANTHROPIC_API_KEY</code> or{" "}
-              <code>DEEPSEEK_API_KEY</code> to the environment and restart.
+              new prose.{" "}
+              {localEdition ? (
+                <>
+                  Add a DeepSeek or Anthropic key in{" "}
+                  <strong>File &rarr; Settings</strong> in the desktop app, then
+                  restart.
+                </>
+              ) : (
+                <>
+                  Add <code>ANTHROPIC_API_KEY</code> or <code>DEEPSEEK_API_KEY</code>{" "}
+                  to the environment and restart.
+                </>
+              )}
             </p>
           )}
           <p style={{ margin: "12px 0 0", color: "var(--faint)", fontSize: 11.5 }}>

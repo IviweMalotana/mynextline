@@ -2,10 +2,13 @@ import Link from "next/link";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { usageState } from "@/lib/billing";
+import { rollPeriod } from "@/lib/meter";
 import { planFor } from "@/lib/plans";
 import { UploadForm } from "@/components/UploadForm";
 
 export const dynamic = "force-dynamic";
+
+const localEdition = process.env.LOCAL_EDITION === "1";
 
 function ago(date: Date): string {
   const mins = Math.round((Date.now() - date.getTime()) / 60000);
@@ -18,6 +21,7 @@ function ago(date: Date): string {
 
 export default async function Dashboard() {
   const user = await requireUser();
+  await rollPeriod(user.companyId);
 
   const [company, documents, calls, recentCalls, recentDocs] = await Promise.all([
     db.company.findUnique({ where: { id: user.companyId } }),
@@ -56,7 +60,7 @@ export default async function Dashboard() {
         </Link>
       </div>
 
-      {company.plan === "trial" && (
+      {company.plan === "trial" && !localEdition && (
         <div className="notice" style={{ marginBottom: 16 }}>
           Free trial · {usage.remaining} of {usage.limit} minutes left
           {company.trialEndsAt
@@ -68,10 +72,16 @@ export default async function Dashboard() {
 
       <div className="stat-grid">
         <div className="stat-card">
-          <div className="stat-label">Minutes left</div>
-          <div className="stat-value">{usage.remaining}</div>
+          <div className="stat-label">
+            {localEdition ? "Minutes coached" : "Minutes left"}
+          </div>
+          <div className="stat-value">
+            {localEdition ? usage.used : usage.remaining}
+          </div>
           <div className="stat-sub">
-            {usage.used} of {usage.limit} used · {plan.name}
+            {localEdition
+              ? "No limit on the local edition"
+              : `${usage.used} of ${usage.limit} used · ${plan.name}`}
           </div>
         </div>
         <div className="stat-card">

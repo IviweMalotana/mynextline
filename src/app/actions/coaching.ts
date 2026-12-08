@@ -4,16 +4,21 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/guards";
 import { usageState } from "@/lib/billing";
+import { rollPeriod } from "@/lib/meter";
 import { ensurePlaybook } from "@/lib/coaching/playbook";
 
 /** Start a live coaching call. Blocked when the plan has no minutes left. */
 export async function startCoaching(formData: FormData): Promise<void> {
   const user = await requireUser();
+  await rollPeriod(user.companyId);
+
   const company = await db.company.findUnique({ where: { id: user.companyId } });
   if (!company) redirect("/login");
 
   const state = usageState(company);
-  if (state.blocked) redirect("/app/billing?limit=1");
+  if (state.blocked) {
+    redirect(state.paused ? "/app/billing?paused=1" : "/app/billing?limit=1");
+  }
 
   const customerName = String(formData.get("customerName") ?? "").trim() || null;
   const title =
@@ -32,6 +37,11 @@ export async function startCoaching(formData: FormData): Promise<void> {
       customerName,
       mode: "coach",
     },
+  });
+
+  await db.company.update({
+    where: { id: user.companyId },
+    data: { lastActiveAt: new Date() },
   });
 
   redirect(`/app/coach/${session.id}`);

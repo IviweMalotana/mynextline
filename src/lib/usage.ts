@@ -20,7 +20,7 @@ export function estimateCost(input: UsageInput): number {
   );
 }
 
-/** Record one paid call. Minutes are only counted on session end. */
+/** Record provider spend for cost reporting. It never moves the minute wallet. */
 export async function recordUsage(companyId: string, input: UsageInput): Promise<void> {
   await db.usageEvent.create({
     data: {
@@ -32,24 +32,4 @@ export async function recordUsage(companyId: string, input: UsageInput): Promise
       costUsd: estimateCost(input),
     },
   });
-}
-
-/** Add coached time and roll the billing period when a month has passed. */
-export async function addCoachedSeconds(companyId: string, seconds: number): Promise<void> {
-  const minutes = Math.max(1, Math.ceil(seconds / 60));
-  const company = await db.company.findUnique({
-    where: { id: companyId },
-    select: { periodStartedAt: true },
-  });
-  const monthAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-  const rollover = company && company.periodStartedAt < monthAgo;
-
-  await db.company.update({
-    where: { id: companyId },
-    data: rollover
-      ? { minutesUsed: minutes, periodStartedAt: new Date() }
-      : { minutesUsed: { increment: minutes } },
-  });
-
-  await recordUsage(companyId, { kind: "coach", seconds });
 }

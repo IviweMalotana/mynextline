@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Sales Assist Coach",
+  "version": "0.2.0",
+  "description": "Capture a browser call and get live Sales Assist coaching cues.",
+  "minimum_chrome_version": "116",
+  "permissions": [
+    "storage",
+    "cookies",
+    "tabCapture",
+    "offscreen",
+    "sidePanel"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "action": {
+    "default_title": "Open Sales Assist coach"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "options_page": "options.html"
+}
