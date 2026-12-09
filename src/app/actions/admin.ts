@@ -138,7 +138,7 @@ export async function refundCompanyPayment(formData: FormData): Promise<void> {
   );
 
   revalidatePath("/admin");
-  redirect("/admin?refund=ok");
+  redirect(isTopUp ? "/admin?refund=topup" : "/admin?refund=ok");
 }
 
 /** Stop future charges but keep access until the paid period ends. */

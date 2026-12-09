@@ -140,6 +140,8 @@ export default async function AdminPage({
         <div className="notice" style={{ marginBottom: 14 }}>
           {searchParams.refund === "ok" &&
             "Refund queued with Paystack. The workspace is paused."}
+          {searchParams.refund === "topup" &&
+            "Refund queued with Paystack. Credited minutes stay in the wallet."}
           {searchParams.refund === "failed" &&
             "Paystack refused the refund. Check the transaction in the dashboard."}
           {searchParams.refund === "no-payment" &&
