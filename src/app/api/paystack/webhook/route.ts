@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verifyWebhook } from "@/lib/paystack";
 import { planForPaystackCode } from "@/lib/plans";
+import { creditTopUp } from "@/lib/topup";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -29,16 +30,19 @@ function planCodeOf(
   return typeof plan === "string" ? plan : plan.plan_code ?? null;
 }
 
-function metadataOf(metadata: unknown): { companyId?: string } {
+function metadataOf(metadata: unknown): {
+  companyId?: string;
+  topupMinutes?: number;
+} {
   if (!metadata) return {};
   if (typeof metadata === "string") {
     try {
-      return JSON.parse(metadata) as { companyId?: string };
+      return JSON.parse(metadata) as { companyId?: string; topupMinutes?: number };
     } catch {
       return {};
     }
   }
-  return metadata as { companyId?: string };
+  return metadata as { companyId?: string; topupMinutes?: number };
 }
 
 /**
@@ -117,6 +121,26 @@ export async function POST(req: Request) {
       update: { status: "mirrored", note: "Handled by Baton" },
     });
     return NextResponse.json({ ok: true, mirrored: true });
+  }
+
+  // A minute pack: credit once, whichever of the callback or webhook arrives
+  // first. creditTopUp is idempotent on the reference.
+  if (metadata.topupMinutes && reference && companyId) {
+    await creditTopUp({
+      companyId: companyId,
+      reference,
+      amountCents: typeof data.amount === "number" ? data.amount : 0,
+      currency: typeof data.currency === "string" ? data.currency : "ZAR",
+      minutes: metadata.topupMinutes,
+    });
+
+    await db.paymentEvent.upsert({
+      where: { key: dedupeKey },
+      create: { key: dedupeKey, ...record, status: "processed" },
+      update: { status: "processed", note: null },
+    });
+
+    return NextResponse.json({ ok: true, topup: true });
   }
 
   try {

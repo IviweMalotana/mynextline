@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verifyTransaction } from "@/lib/paystack";
 import { planForPaystackCode } from "@/lib/plans";
+import { creditTopUp } from "@/lib/topup";
 import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +34,18 @@ export async function GET(req: Request) {
     select: { id: true },
   });
   if (!company) return back("failed=1");
+
+  // A minute pack is a one-off charge: credit the wallet once, then stop.
+  if (verified.topupMinutes && verified.topupMinutes > 0) {
+    await creditTopUp({
+      companyId: company.id,
+      reference: verified.reference,
+      amountCents: verified.amount,
+      currency: verified.currency,
+      minutes: verified.topupMinutes,
+    });
+    return back("topup=ok");
+  }
 
   const mapped = planForPaystackCode(verified.planCode);
 

@@ -91,7 +91,46 @@ export interface VerifiedTransaction {
   customerCode: string | null;
   planCode: string | null;
   companyId: string | null;
+  topupMinutes: number | null;
   paidAt: Date | null;
+}
+
+/** One-off charge for a minute pack. No plan code, so it never recurs. */
+export async function initializeTopUp(args: {
+  email: string;
+  amountCents: number;
+  currency: string;
+  companyId: string;
+  minutes: number;
+}): Promise<PaystackInit | null> {
+  if (!features.paystack) return null;
+
+  const body = await call<{ authorization_url?: string; reference?: string }>(
+    "/transaction/initialize",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        email: args.email,
+        amount: args.amountCents,
+        currency: args.currency,
+        callback_url: `${env.APP_URL}/api/billing/callback`,
+        metadata: {
+          companyId: args.companyId,
+          topupMinutes: args.minutes,
+          kind: "topup",
+        },
+      }),
+    }
+  );
+
+  if (!body?.status || !body.data?.authorization_url || !body.data.reference) {
+    return null;
+  }
+
+  return {
+    authorizationUrl: body.data.authorization_url,
+    reference: body.data.reference,
+  };
 }
 
 /** Confirm a transaction server-side. Never trust the callback query string. */
@@ -106,7 +145,7 @@ export async function verifyTransaction(
     paid_at?: string;
     customer?: { customer_code?: string };
     plan?: { plan_code?: string } | string;
-    metadata?: { companyId?: string } | string;
+    metadata?: { companyId?: string; topupMinutes?: number } | string;
   }>(`/transaction/verify/${encodeURIComponent(reference)}`);
 
   const data = body?.data;
@@ -119,7 +158,10 @@ export async function verifyTransaction(
 
   const metadata =
     typeof data.metadata === "string"
-      ? (JSON.parse(data.metadata || "{}") as { companyId?: string })
+      ? (JSON.parse(data.metadata || "{}") as {
+          companyId?: string;
+          topupMinutes?: number;
+        })
       : data.metadata ?? {};
 
   return {
@@ -130,6 +172,8 @@ export async function verifyTransaction(
     customerCode: data.customer?.customer_code ?? null,
     planCode,
     companyId: metadata.companyId ?? null,
+    topupMinutes:
+      typeof metadata.topupMinutes === "number" ? metadata.topupMinutes : null,
     paidAt: data.paid_at ? new Date(data.paid_at) : null,
   };
 }
