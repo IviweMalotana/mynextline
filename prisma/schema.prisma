@@ -77,7 +77,7 @@ model PaymentEvent {
   reference String?
   amount    Int?
   currency  String?
-  status    String   @default("processed") // processed | forwarded | failed | ignored
+  status    String   @default("processed") // processed | mirrored | failed
   note      String?
   companyId String?
   createdAt DateTime @default(now())

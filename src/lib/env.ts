@@ -23,12 +23,6 @@ export const env = {
   PAYSTACK_PLAN_CLOSER_ANNUAL: process.env.PAYSTACK_PLAN_CLOSER_ANNUAL ?? "",
   PAYSTACK_PLAN_CLOSER_PRO_ANNUAL: process.env.PAYSTACK_PLAN_CLOSER_PRO_ANNUAL ?? "",
   PAYSTACK_PLAN_CLOSER_ELITE_ANNUAL: process.env.PAYSTACK_PLAN_CLOSER_ELITE_ANNUAL ?? "",
-
-  // The shared Paystack account also bills the Baton product. Events that are
-  // not ours are forwarded here so one webhook URL serves both.
-  BATON_WEBHOOK_URL:
-    process.env.BATON_WEBHOOK_URL ??
-    "https://baton-production-18c9d813.up.railway.app/api/webhooks/paystack",
   // Legacy names still read by the committed plan catalogue. Kept until the
   // rename in src/lib/plans.ts is committed, so the published build typechecks.
   PAYSTACK_PLAN_STARTER: process.env.PAYSTACK_PLAN_STARTER ?? "",

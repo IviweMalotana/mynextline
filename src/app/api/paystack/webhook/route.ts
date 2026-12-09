@@ -3,7 +3,6 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verifyWebhook } from "@/lib/paystack";
 import { planForPaystackCode } from "@/lib/plans";
-import { env } from "@/lib/env";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -43,12 +42,12 @@ function metadataOf(metadata: unknown): { companyId?: string } {
 }
 
 /**
- * Every Paystack event for the whole account arrives here (one webhook URL per
- * mode). Sales Assist handles its own plans and charges, and forwards anything
- * else to the Baton service so a single account can bill both products.
+ * Paystack sends every event for the shared account to Baton, which owns the
+ * webhook and mirrors each verified event here. Sales Assist handles its own
+ * plans and charges, and records everything else as Baton's for attribution.
  *
- * Every event is written to PaymentEvent first, which is the attribution
- * ledger: what was paid, to which product, and whether it was delivered.
+ * It must never forward back to Baton: that would loop, and Baton has already
+ * handled the event by the time it mirrors it.
  */
 export async function POST(req: Request) {
   const raw = await req.text();
@@ -105,27 +104,19 @@ export async function POST(req: Request) {
   };
 
   if (!isSales) {
-    const delivered = await forwardToBaton(raw, signature);
+    // Baton owns the event and already processed it upstream. Record it for the
+    // attribution ledger and stop.
     await db.paymentEvent.upsert({
       where: { key: dedupeKey },
       create: {
         key: dedupeKey,
         ...record,
-        status: delivered ? "forwarded" : "failed",
-        note: delivered ? "Forwarded to Baton" : `Could not reach ${env.BATON_WEBHOOK_URL}`,
+        status: "mirrored",
+        note: "Handled by Baton",
       },
-      update: {
-        status: delivered ? "forwarded" : "failed",
-        note: delivered ? "Forwarded to Baton" : `Could not reach ${env.BATON_WEBHOOK_URL}`,
-      },
+      update: { status: "mirrored", note: "Handled by Baton" },
     });
-
-    if (!delivered) {
-      // Ask Paystack to retry; the row is marked failed and will be retried.
-      return NextResponse.json({ error: "forward failed" }, { status: 502 });
-    }
-
-    return NextResponse.json({ ok: true, forwarded: true });
+    return NextResponse.json({ ok: true, mirrored: true });
   }
 
   try {
@@ -151,28 +142,6 @@ export async function POST(req: Request) {
   });
 
   return NextResponse.json({ ok: true });
-}
-
-async function forwardToBaton(
-  raw: string,
-  signature: string | null
-): Promise<boolean> {
-  try {
-    const res = await fetch(env.BATON_WEBHOOK_URL, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        ...(signature ? { "x-paystack-signature": signature } : {}),
-      },
-      body: raw,
-      cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
-    });
-    return res.ok;
-  } catch (error) {
-    console.error("[paystack] forward failed", (error as Error).message);
-    return false;
-  }
 }
 
 async function handleSalesEvent(

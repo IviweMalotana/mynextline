@@ -77,10 +77,11 @@ Dashboard steps:
 
 1. **Plans** → create the six plans above. The plan amount is what the customer is
    charged; the app never sends an amount for subscriptions.
-2. **Settings → API Keys & Webhooks** → set the webhook URL to
-   `https://your-app.example.com/api/paystack/webhook`. The account also bills
-   Baton, so this endpoint is a dispatcher: events that are not Sales Assist are
-   forwarded to `BATON_WEBHOOK_URL` with the original signature.
+2. **Settings → API Keys & Webhooks** → set the webhook URL to the Baton
+   endpoint (`https://baton-production-*.up.railway.app/api/webhooks/paystack`).
+   Baton owns the shared account's webhook and mirrors every verified event to
+   `https://your-app.example.com/api/paystack/webhook`, so Sales Assist still
+   sees its own events without owning the endpoint.
 3. Copy the secret key into `PAYSTACK_SECRET_KEY` and each plan code into the six
    variables. `APP_URL` must be the public origin: it is used for the checkout
    callback (`/api/billing/callback`).
