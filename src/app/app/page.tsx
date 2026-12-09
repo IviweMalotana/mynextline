@@ -5,6 +5,7 @@ import { usageState } from "@/lib/billing";
 import { rollPeriod } from "@/lib/meter";
 import { planFor } from "@/lib/plans";
 import { DEFAULT_PLAYBOOK } from "@/lib/coaching/playbook";
+import { maybeSendAccountEmails } from "@/lib/notifications";
 import { UploadForm } from "@/components/UploadForm";
 
 export const dynamic = "force-dynamic";
@@ -76,6 +77,9 @@ export default async function Dashboard() {
     },
   ];
   const setupDone = setupSteps.filter((s) => s.done).length;
+
+  // Lifecycle email is sent lazily here so no scheduler is needed.
+  await maybeSendAccountEmails(user.companyId).catch(() => {});
 
   return (
     <div>

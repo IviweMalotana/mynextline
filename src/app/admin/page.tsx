@@ -294,7 +294,8 @@ export default async function AdminPage({
         <div className="panel-body small muted">
           <p style={{ marginTop: 0 }}>
             Monthly plan codes: {monthlyCodes}/3 · annual plan codes:{" "}
-            {annualCodes}/3 · webhook{" "}
+            {annualCodes}/3 · email{" "}
+            {features.mail ? "connected" : "not configured"} · webhook{" "}
             <span className="mono">/api/paystack/webhook</span> · callback{" "}
             <span className="mono">/api/billing/callback</span>
           </p>

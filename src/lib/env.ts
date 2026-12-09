@@ -32,6 +32,13 @@ export const env = {
   // Comma-separated emails that can open the owner portal.
   PLATFORM_ADMIN_EMAILS: process.env.PLATFORM_ADMIN_EMAILS ?? "",
 
+  // Outbound email (transactional only). Gmail works with an app password.
+  SMTP_HOST: process.env.SMTP_HOST ?? "smtp.gmail.com",
+  SMTP_PORT: Number(process.env.SMTP_PORT ?? 465),
+  SMTP_USER: process.env.SMTP_USER ?? "",
+  SMTP_PASS: process.env.SMTP_PASS ?? "",
+  MAIL_FROM: process.env.MAIL_FROM ?? "",
+
   // Platform console (server-to-server aggregate metrics). Server-only.
   CONSOLE_METRICS_SECRET: process.env.CONSOLE_METRICS_SECRET ?? "",
 
@@ -60,4 +67,5 @@ export const features = {
   ai: Boolean(env.ANTHROPIC_API_KEY || env.DEEPSEEK_API_KEY),
   deepgram: Boolean(env.DEEPGRAM_API_KEY),
   paystack: Boolean(env.PAYSTACK_SECRET_KEY),
+  mail: Boolean(env.SMTP_USER && env.SMTP_PASS),
 };

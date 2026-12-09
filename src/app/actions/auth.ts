@@ -10,6 +10,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { DEMO, seedDemoWorkspace } from "@/lib/demo";
+import { queueMail } from "@/lib/mail";
 import { env } from "@/lib/env";
 import { consume, reset } from "@/lib/rate-limit";
 
@@ -87,6 +88,23 @@ export async function registerCompany(
   });
 
   await createSession({ userId: user.id, email: user.email });
+
+  queueMail({
+    to: email,
+    subject: "Welcome to Sales Assist",
+    text: [
+      `Hi ${name.split(" ")[0]},`,
+      "",
+      "Your workspace is ready. Three things get the most out of the first call:",
+      "",
+      "1. Upload a pricing sheet, product facts or objection notes.",
+      "2. Edit the playbook so the cues sound like you.",
+      "3. Start a call and watch the next line appear as the client speaks.",
+      "",
+      `You have ${env.TRIAL_MINUTES} free minutes and no card is needed.`,
+    ].join("\n"),
+  });
+
   redirect("/app");
 }
 

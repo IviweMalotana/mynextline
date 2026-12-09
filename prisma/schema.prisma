@@ -35,6 +35,8 @@ model Company {
   billingInterval          String    @default("month") // month | year
   cancelAtPeriodEnd        Boolean   @default(false)
   paymentFailedAt          DateTime?
+  trialReminderSentAt      DateTime?
+  lowMinutesNotifiedAt     DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
