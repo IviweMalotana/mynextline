@@ -36,13 +36,15 @@ export async function GET(req: Request) {
       plan: true,
       paystackSubscriptionCode: true,
       cancelAtPeriodEnd: true,
+      billingInterval: true,
     },
   });
 
   const current = normalizePlanId(company?.plan);
   const subscribed = Boolean(company?.paystackSubscriptionCode);
+  const sameInterval = (company?.billingInterval ?? "month") === interval;
 
-  if (subscribed && current === plan && !company?.cancelAtPeriodEnd) {
+  if (subscribed && current === plan && sameInterval && !company?.cancelAtPeriodEnd) {
     return back("?samePlan=1");
   }
 

@@ -426,9 +426,15 @@ export default async function AdminPage({
                               />
                               <ConfirmButton
                                 className="link-button"
-                                message={`Refund ${(
-                                  row.company.payments[0].amountCents / 100
-                                ).toFixed(2)} ${row.company.payments[0].currency}? The workspace will be paused.`}
+                                message={
+                                  row.company.payments[0].interval === "once"
+                                    ? `Refund ${(
+                                        row.company.payments[0].amountCents / 100
+                                      ).toFixed(2)} ${row.company.payments[0].currency}? Credited minutes stay in the wallet.`
+                                    : `Refund ${(
+                                        row.company.payments[0].amountCents / 100
+                                      ).toFixed(2)} ${row.company.payments[0].currency}? The workspace will be paused.`
+                                }
                               >
                                 Refund last payment
                               </ConfirmButton>
