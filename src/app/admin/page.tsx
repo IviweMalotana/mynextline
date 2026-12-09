@@ -88,6 +88,16 @@ export default async function AdminPage({
 
   const attention = rows.filter((r) => r.negative || r.silent || r.nearLimit);
 
+  const [paymentEvents, paymentTotals] = await Promise.all([
+    db.paymentEvent.findMany({ orderBy: { createdAt: "desc" }, take: 20 }),
+    db.paymentEvent.groupBy({
+      by: ["product"],
+      where: { createdAt: { gte: cutoff } },
+      _count: { _all: true },
+      _sum: { amount: true },
+    }),
+  ]);
+
   const monthlyCodes = [
     env.PAYSTACK_PLAN_CLOSER,
     env.PAYSTACK_PLAN_CLOSER_PRO,
@@ -153,6 +163,80 @@ export default async function AdminPage({
             {mrr > 0 ? `${Math.round((margin / mrr) * 100)}%` : "—"}
           </div>
           <div className="stat-sub">{zar(margin)} left after providers</div>
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <h2>Payments across products</h2>
+          <span className="badge">Last 30 days</span>
+        </div>
+        <div className="panel-body">
+          <div className="product-totals">
+            {paymentTotals.length === 0 && (
+              <span className="small muted">No payment events recorded yet.</span>
+            )}
+            {paymentTotals.map((row) => (
+              <div key={row.product} className="product-total">
+                <span className={`product-tag ${row.product}`}>
+                  {row.product === "sales" ? "Sales Assist" : "Baton"}
+                </span>
+                <strong>{zar((row._sum.amount ?? 0) / 100)}</strong>
+                <span className="small muted">{row._count._all} events</span>
+              </div>
+            ))}
+          </div>
+
+          {paymentEvents.length > 0 && (
+            <div className="admin-table-wrap" style={{ marginTop: 14 }}>
+              <table className="admin-table" style={{ minWidth: 620 }}>
+                <thead>
+                  <tr>
+                    <th>When</th>
+                    <th>Product</th>
+                    <th>Event</th>
+                    <th>Reference</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {paymentEvents.map((event) => (
+                    <tr key={event.id}>
+                      <td className="small">
+                        {event.createdAt.toLocaleDateString("en-GB")}{" "}
+                        {event.createdAt.toLocaleTimeString("en-GB", {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </td>
+                      <td>
+                        <span className={`product-tag ${event.product}`}>
+                          {event.product === "sales" ? "Sales Assist" : "Baton"}
+                        </span>
+                      </td>
+                      <td className="small">{event.event}</td>
+                      <td className="small mono">{event.reference ?? "—"}</td>
+                      <td className="small">
+                        {event.amount !== null
+                          ? zar(event.amount / 100)
+                          : "—"}
+                      </td>
+                      <td>
+                        <span
+                          className={`flag ${
+                            event.status === "failed" ? "danger" : ""
+                          }`}
+                        >
+                          {event.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
 

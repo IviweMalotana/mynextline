@@ -66,6 +66,26 @@ model Payment {
   @@index([companyId, createdAt])
 }
 
+/// Every charge and subscription event that reaches the shared Paystack
+/// webhook, tagged with the product it belongs to. Payments all settle into the
+/// same Paystack account, so this is the attribution ledger.
+model PaymentEvent {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  product   String // sales | baton
+  event     String
+  reference String?
+  amount    Int?
+  currency  String?
+  status    String   @default("processed") // processed | forwarded | failed | ignored
+  note      String?
+  companyId String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([product, createdAt])
+}
+
 /// An audit trail for every minute that entered a wallet: the period grant,
 /// rolled-over minutes, a purchased top-up or a support credit.
 model MinuteCredit {
