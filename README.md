@@ -23,12 +23,14 @@ the call, keeps the rep in the problem, and gives one or two lines to say now.
   can say out loud, with a short reason.
 - **Keeps the evidence.** Every call, line and cue is saved. Download the
   transcript as Markdown.
-- **Trial with limits.** 14 days, 60 coached minutes and 3 files. No card. The
-  trial is enforced server-side.
-- **Billing on Paystack.** Recurring plans are wired through Paystack plan codes.
-  Prices in the UI are placeholders until the codes and keys are set.
-- **Owner portal.** `/admin` shows every workspace, plan, minutes used, files,
-  calls and estimated DeepSeek/Deepgram cost.
+- **Trial with limits.** 60 coached minutes and 3 files, no card. The trial is
+  enforced server-side.
+- **Billing on Paystack.** Three rand-priced tiers with monthly and annual plans,
+  a one-subscription-per-workspace guard, five-day dunning grace, refunds and
+  cancellations from the console, and one-off minute top-ups.
+- **Owner console.** `/admin` shows MRR, provider cost, margin, every workspace's
+  minutes and payment history, the refund/cancel actions, and a ledger of
+  payments split between this product and Baton.
 
 ## Stack
 
@@ -83,21 +85,39 @@ download any thread, coached or Q&A, as Markdown.
 
 ## Trial, plans and cost
 
-| Plan | Price | Minutes | Seats | Files |
-| --- | --- | --- | --- | --- |
-| Free trial | $0 for 14 days | 60 | 1 | 3 |
-| Starter | $29/mo | 300 | 1 | 10 |
-| Team | $79/mo | 1,000 | 5 | 50 |
-| Agency | $199/mo | 3,000 | 20 | 200 |
+| Plan | Price | Minutes | Files |
+| --- | --- | --- | --- |
+| Free trial | R0 · 60 minutes | 60 | 3 |
+| Closer | R599/mo (R5,990/yr) | 800 | 25 |
+| Closer Pro | R1,199/mo (R11,990/yr) | 2,000 | 100 |
+| Closer Elite | R2,499/mo (R24,990/yr) | 5,000 | 300 |
 
-Prices are placeholders. Usage is recorded per call (minutes, tokens, estimated
-USD) and shown in the owner portal. Rates live in `src/lib/env.ts`.
+Prices are founding-cohort prices shown against a struck-through anchor
+(R899 / R1,799 / R3,499). Usage is recorded per call (minutes, tokens, estimated
+USD) and shown in the owner console. Minutes are charged from the audio route,
+with a five-day grace period after a failed renewal. Top-ups are one-off charges:
+200 min R179, 500 min R399, 1,200 min R849. Rates live in `src/lib/env.ts`.
+
+## Billing checks
+
+```bash
+# Drive the webhook with signed payloads and assert 29 outcomes
+DATABASE_URL="file:./billing-selftest.db" npx prisma db push --skip-generate --accept-data-loss
+DATABASE_URL="file:./billing-selftest.db" npx tsx scripts/billing-selftest.ts
+
+# Compare Paystack against the database (read-only; exits non-zero on a mismatch)
+DATABASE_URL="..." PAYSTACK_SECRET_KEY="sk_live_..." npx tsx scripts/reconcile-billing.ts
+```
+
+Legal pages live at `/terms`, `/privacy` and `/refunds`, and read `LEGAL_ENTITY`,
+`LEGAL_EMAIL` and `LEGAL_JURISDICTION`.
 
 ## Owner portal
 
 Set `PLATFORM_ADMIN_EMAILS` to a comma-separated allowlist. Those accounts can
-open `/admin` to change a workspace plan, reset usage, and see estimated provider
-cost. No one else can.
+open `/admin` to change a workspace plan, reset usage, grant minutes, refund,
+cancel, and see MRR, provider cost, margin and the payment attribution ledger.
+No one else can.
 
 ## Deploy
 

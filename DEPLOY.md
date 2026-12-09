@@ -53,7 +53,9 @@ Postgres tables; it does not require pgvector.
 | `PAYSTACK_SECRET_KEY` / `PAYSTACK_PUBLIC_KEY` | optional | Recurring billing. |
 | `PAYSTACK_PLAN_STARTER` / `_TEAM` / `_AGENCY` | optional | Paystack plan codes. |
 | `TRIAL_DAYS` / `TRIAL_MINUTES` / `TRIAL_DOCS` | optional | Free-trial limits (14 / 60 / 3). |
-| `DEEPSEEK_USD_PER_MTOK_IN` / `_OUT` / `DEEPGRAM_USD_PER_MIN` | optional | Owner-portal cost estimates. |
+| `DEEPSEEK_USD_PER_MTOK_IN` / `_OUT` / `DEEPGRAM_USD_PER_MIN` | optional | Owner-console cost estimates. |
+| `USD_TO_ZAR` | optional | Conversion for console margin, default 20. |
+| `LEGAL_ENTITY` / `LEGAL_EMAIL` / `LEGAL_JURISDICTION` | optional | Shown on `/terms`, `/privacy`, `/refunds`. |
 | `SEED_DEMO` | optional | Defaults to `true` on the Docker start path. |
 
 No model key is required. Without one, the app returns the best passages and
@@ -92,6 +94,24 @@ Dashboard steps:
 Refunds and cancellations are issued from `/admin`, not the dashboard, so the
 payment record and the workspace stay in sync. A refund pauses the workspace; a
 cancellation keeps access until the paid period ends.
+
+## Billing checks
+
+Run the self-test against a scratch database. It drives the webhook with signed
+payloads and asserts subscription, renewal, dunning, top-ups, refunds,
+cancellation, attribution and signature checks:
+
+```bash
+DATABASE_URL="file:./billing-selftest.db" npx prisma db push --skip-generate --accept-data-loss
+DATABASE_URL="file:./billing-selftest.db" npx tsx scripts/billing-selftest.ts
+```
+
+Reconcile Paystack against the database (read-only, exits non-zero on a
+mismatch). Run it after any billing incident, or on a schedule:
+
+```bash
+DATABASE_URL="..." PAYSTACK_SECRET_KEY="sk_live_..." npx tsx scripts/reconcile-billing.ts
+```
 
 ## Local production check
 
