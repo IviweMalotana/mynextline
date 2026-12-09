@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { usageState } from "@/lib/billing";
 import { rollPeriod } from "@/lib/meter";
 import { planFor } from "@/lib/plans";
+import { DEFAULT_PLAYBOOK } from "@/lib/coaching/playbook";
 import { UploadForm } from "@/components/UploadForm";
 
 export const dynamic = "force-dynamic";
@@ -23,26 +24,58 @@ export default async function Dashboard() {
   const user = await requireUser();
   await rollPeriod(user.companyId);
 
-  const [company, documents, calls, recentCalls, recentDocs] = await Promise.all([
-    db.company.findUnique({ where: { id: user.companyId } }),
-    db.document.count({ where: { companyId: user.companyId, status: "ready" } }),
-    db.session.count({ where: { companyId: user.companyId, mode: "coach" } }),
-    db.session.findMany({
-      where: { companyId: user.companyId, mode: "coach" },
-      orderBy: { createdAt: "desc" },
-      take: 4,
-    }),
-    db.document.findMany({
-      where: { companyId: user.companyId },
-      orderBy: { createdAt: "desc" },
-      take: 4,
-      select: { id: true, name: true, chunkCount: true, createdAt: true },
-    }),
-  ]);
+  const [company, documents, calls, recentCalls, recentDocs, playbook] =
+    await Promise.all([
+      db.company.findUnique({ where: { id: user.companyId } }),
+      db.document.count({ where: { companyId: user.companyId, status: "ready" } }),
+      db.session.count({ where: { companyId: user.companyId, mode: "coach" } }),
+      db.session.findMany({
+        where: { companyId: user.companyId, mode: "coach" },
+        orderBy: { createdAt: "desc" },
+        take: 4,
+      }),
+      db.document.findMany({
+        where: { companyId: user.companyId },
+        orderBy: { createdAt: "desc" },
+        take: 4,
+        select: { id: true, name: true, chunkCount: true, createdAt: true },
+      }),
+      db.playbook.findUnique({
+        where: { companyId: user.companyId },
+        select: { content: true },
+      }),
+    ]);
 
   if (!company) return null;
   const usage = usageState(company);
   const plan = planFor(company.plan);
+
+  const playbookReady =
+    Boolean(playbook) && playbook!.content.trim() !== DEFAULT_PLAYBOOK.trim();
+  const setupSteps = [
+    {
+      done: documents > 0,
+      title: "Upload what you sell",
+      body: "Pricing, product facts and objection notes. The coach grounds every cue in these.",
+      href: "/app/documents",
+      cta: "Add a file",
+    },
+    {
+      done: playbookReady,
+      title: "Make the playbook yours",
+      body: "The default is a strong starting point. Edit the lines you would actually say.",
+      href: "/app/playbook",
+      cta: "Open the playbook",
+    },
+    {
+      done: calls > 0,
+      title: "Run your first coached call",
+      body: "Start a call, allow the microphone, and watch the cues appear as the client speaks.",
+      href: "/app/coach",
+      cta: "Start a call",
+    },
+  ];
+  const setupDone = setupSteps.filter((s) => s.done).length;
 
   return (
     <div>
@@ -112,6 +145,50 @@ export default async function Dashboard() {
           <div className="stat-sub">Pricing, objections, product facts</div>
         </div>
       </div>
+
+      {!localEdition &&
+        usage.remaining > 0 &&
+        usage.remaining <= Math.max(20, Math.round(usage.limit * 0.15)) && (
+          <div className="notice" style={{ marginTop: 16 }}>
+            <strong>Running low on minutes.</strong> {usage.remaining} left this
+            period.{" "}
+            <Link href="/app/billing" className="btn-link">
+              Top up or move up a plan
+            </Link>
+            .
+          </div>
+        )}
+
+      {setupDone < setupSteps.length && (
+        <div className="panel">
+          <div className="panel-head">
+            <h2>Get set up</h2>
+            <span className="badge">
+              {setupDone} of {setupSteps.length}
+            </span>
+          </div>
+          <div className="panel-body">
+            <ul className="setup-list">
+              {setupSteps.map((step) => (
+                <li key={step.title} className={step.done ? "done" : ""}>
+                  <span className="setup-check" aria-hidden>
+                    {step.done ? "✓" : ""}
+                  </span>
+                  <span className="setup-body">
+                    <strong>{step.title}</strong>
+                    <span className="small muted">{step.body}</span>
+                  </span>
+                  {!step.done && (
+                    <Link href={step.href} className="btn small">
+                      {step.cta}
+                    </Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
 
       {documents === 0 ? (
         <div className="panel">
