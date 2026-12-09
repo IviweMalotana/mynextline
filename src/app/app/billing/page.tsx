@@ -35,6 +35,8 @@ export default async function BillingPage({
     interval?: string;
     samePlan?: string;
     manageFailed?: string;
+    topup?: string;
+    topupFailed?: string;
   };
 }) {
   const user = await requireUser();
@@ -117,6 +119,18 @@ export default async function BillingPage({
         <div className="notice" style={{ marginBottom: 14 }}>
           Could not open the card update page. Email us and we will send you a
           link.
+        </div>
+      )}
+
+      {searchParams.topup === "ok" && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          Payment received. Your minutes are in the wallet.
+        </div>
+      )}
+
+      {searchParams.topupFailed && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          That top-up did not go through. Nothing was charged.
         </div>
       )}
 
@@ -231,13 +245,25 @@ export default async function BillingPage({
                       · {money(pack.price / pack.minutes, 2)}/min
                     </span>
                   </span>
-                  <span className="small">{money(pack.price)}</span>
+                  <span className="topup-actions">
+                    <span className="small">{money(pack.price)}</span>
+                    {!localEdition && features.paystack && (
+                      <a
+                        className="btn small"
+                        href={`/api/billing/topup?pack=${pack.minutes}`}
+                      >
+                        Buy
+                      </a>
+                    )}
+                  </span>
                 </div>
               ))}
             </div>
             <p className="small muted" style={{ margin: "12px 0 0" }}>
-              Top-ups land in your wallet and never expire. Purchases open when
-              billing is enabled; until then, ask support to credit your account.
+              Top-ups land in your wallet and never expire. They are one-off
+              charges, not a subscription.
+              {!features.paystack &&
+                " Paystack is not configured here, so ask support to credit your account."}
             </p>
           </div>
         </div>

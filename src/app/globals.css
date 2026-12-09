@@ -1426,6 +1426,11 @@ a.plan-annual:hover { color: var(--ink); }
   background: var(--surface-2);
   font-size: 12.5px;
 }
+.topup-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
 
 /* Coach room */
 .coach-room { display: grid; gap: 14px; }
