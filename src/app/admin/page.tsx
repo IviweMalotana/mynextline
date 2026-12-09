@@ -13,6 +13,7 @@ import {
   updateCompanyPlan,
 } from "@/app/actions/admin";
 import { features, env } from "@/lib/env";
+import { ConfirmButton } from "@/components/ConfirmButton";
 
 export const dynamic = "force-dynamic";
 
@@ -97,6 +98,12 @@ export default async function AdminPage({
       _sum: { amount: true },
     }),
   ]);
+
+  const audits = await db.adminAudit.findMany({
+    orderBy: { createdAt: "desc" },
+    take: 8,
+  });
+  const companyNames = new Map(rows.map((r) => [r.company.id, r.company.name]));
 
   const monthlyCodes = [
     env.PAYSTACK_PLAN_CLOSER,
@@ -240,10 +247,41 @@ export default async function AdminPage({
         </div>
       </div>
 
+      {audits.length > 0 && (
+        <div className="panel">
+          <div className="panel-head">
+            <h2>Recent admin actions</h2>
+            <span className="badge">{audits.length}</span>
+          </div>
+          <div className="panel-body">
+            <ul className="console-flags">
+              {audits.map((entry) => (
+                <li key={entry.id}>
+                  <span className="flag">{entry.action}</span>
+                  <strong>
+                    {entry.companyId
+                      ? companyNames.get(entry.companyId) ?? entry.companyId
+                      : "—"}
+                  </strong>
+                  <span className="small muted">{entry.detail}</span>
+                  <span className="small muted">
+                    {entry.createdAt.toLocaleDateString("en-GB")}{" "}
+                    {entry.createdAt.toLocaleTimeString("en-GB", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}{" "}
+                    · {entry.actorEmail}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
       <div className="panel">
         <div className="panel-head">
-          <h2>Billing setup</h2>
-          <span className={`badge ${features.paystack ? "accent" : "warn"}`}>
+          <h2>Billing setup</h2>          <span className={`badge ${features.paystack ? "accent" : "warn"}`}>
             {features.paystack ? "Paystack connected" : "No secret key"}
           </span>
         </div>
@@ -382,9 +420,14 @@ export default async function AdminPage({
                                 name="companyId"
                                 value={company.id}
                               />
-                              <button className="link-button" type="submit">
+                              <ConfirmButton
+                                className="link-button"
+                                message={`Refund ${(
+                                  row.company.payments[0].amountCents / 100
+                                ).toFixed(2)} ${row.company.payments[0].currency}? The workspace will be paused.`}
+                              >
                                 Refund last payment
-                              </button>
+                              </ConfirmButton>
                             </form>
                           )}
                         </>
@@ -394,9 +437,12 @@ export default async function AdminPage({
                       {company.paystackSubscriptionCode && !company.cancelAtPeriodEnd && (
                         <form action={cancelCompanySubscription} style={{ marginTop: 6 }}>
                           <input type="hidden" name="companyId" value={company.id} />
-                          <button className="link-button" type="submit">
+                          <ConfirmButton
+                            className="link-button"
+                            message="Cancel this subscription? Access continues until the paid period ends and no further charges are made."
+                          >
                             Cancel subscription
-                          </button>
+                          </ConfirmButton>
                         </form>
                       )}
                       {company.cancelAtPeriodEnd && (

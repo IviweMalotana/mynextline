@@ -57,6 +57,7 @@ export async function POST(req: Request) {
         bonusMinutes: true,
         carryOverMinutes: true,
         minutesUsed: true,
+        paymentFailedAt: true,
       },
     });
     return NextResponse.json(
@@ -92,6 +93,7 @@ export async function POST(req: Request) {
       bonusMinutes: true,
       carryOverMinutes: true,
       minutesUsed: true,
+      paymentFailedAt: true,
     },
   });
 

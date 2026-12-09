@@ -31,6 +31,10 @@ export default async function BillingPage({
     paused?: string;
     failed?: string;
     cancelFailed?: string;
+    switch?: string;
+    interval?: string;
+    samePlan?: string;
+    manageFailed?: string;
   };
 }) {
   const user = await requireUser();
@@ -81,6 +85,69 @@ export default async function BillingPage({
           manually.
         </div>
       )}
+
+      {searchParams.samePlan && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          That is already your current plan.
+        </div>
+      )}
+
+      {usage.pastDue && usage.graceEndsAt && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          <strong>Payment failed.</strong> Your card was declined, so coaching
+          stops on {usage.graceEndsAt.toLocaleDateString("en-GB")}.{" "}
+          <a className="btn-link" href="/api/billing/manage">
+            Update your card
+          </a>
+          .
+        </div>
+      )}
+
+      {usage.graceExpired && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          <strong>Payment failed and the grace period has ended.</strong>{" "}
+          <a className="btn-link" href="/api/billing/manage">
+            Update your card
+          </a>{" "}
+          to start again.
+        </div>
+      )}
+
+      {searchParams.manageFailed && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          Could not open the card update page. Email us and we will send you a
+          link.
+        </div>
+      )}
+
+      {searchParams.switch && isPaidPlan(searchParams.switch) && (
+          <div className="panel" style={{ marginBottom: 14 }}>
+            <div className="panel-head">
+              <h2>Switch to {planFor(searchParams.switch).name}?</h2>
+            </div>
+            <div className="panel-body">
+              <p className="small muted" style={{ marginTop: 0 }}>
+                Switching cancels your current subscription and starts this one
+                now, so you are charged the{" "}
+                {searchParams.interval === "year" ? "annual" : "monthly"} price
+                immediately. Unused time on the old plan is not credited.
+              </p>
+              <div className="row" style={{ gap: 8 }}>
+                <a
+                  className="btn small"
+                  href={`/api/billing/checkout?plan=${searchParams.switch}&interval=${
+                    searchParams.interval === "year" ? "year" : "month"
+                  }&switch=1`}
+                >
+                  Switch and pay
+                </a>
+                <a className="btn secondary small" href="/app/billing">
+                  Keep my current plan
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
       {searchParams.limit && (
         <div className="notice" style={{ marginBottom: 14 }}>
           You have used every minute on this plan. Top up or move up a plan to keep

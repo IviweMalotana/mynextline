@@ -50,6 +50,8 @@ export async function GET(req: Request) {
             periodStartedAt: new Date(),
           }
         : {}),
+      cancelAtPeriodEnd: false,
+      paymentFailedAt: null,
     },
   });
 
