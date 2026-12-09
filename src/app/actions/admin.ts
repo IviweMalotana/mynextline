@@ -118,15 +118,23 @@ export async function refundCompanyPayment(formData: FormData): Promise<void> {
     where: { id: payment.id },
     data: { status: "refunded", refundedAt: new Date() },
   });
-  await db.company.update({
-    where: { id: companyId },
-    data: { plan: "paused", cancelAtPeriodEnd: false },
-  });
+
+  const isTopUp = payment.interval === "once" || payment.plan === null;
+
+  if (!isTopUp) {
+    await db.company.update({
+      where: { id: companyId },
+      data: { plan: "paused", cancelAtPeriodEnd: false },
+    });
+  }
+
   await audit(
     actor.email,
     "refund",
     companyId,
-    `Refunded ${payment.reference} (${payment.amountCents / 100} ${payment.currency}) and paused the workspace`
+    isTopUp
+      ? `Refunded top-up ${payment.reference} (${payment.amountCents / 100} ${payment.currency}); credited minutes were left in place`
+      : `Refunded ${payment.reference} (${payment.amountCents / 100} ${payment.currency}) and paused the workspace`
   );
 
   revalidatePath("/admin");
