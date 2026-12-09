@@ -70,7 +70,7 @@ export async function POST(req: Request) {
   const data = event.data ?? {};
   const eventName = event.event ?? "unknown";
   const metadata = metadataOf(data.metadata);
-  const companyId = typeof metadata.companyId === "string" ? metadata.companyId : null;
+  let companyId = typeof metadata.companyId === "string" ? metadata.companyId : null;
   const mapped = planForPaystackCode(planCodeOf(data.plan));
   const reference =
     data.reference ??
@@ -96,6 +96,19 @@ export async function POST(req: Request) {
       select: { id: true },
     });
     isSales = Boolean(company);
+  }
+
+  // Refunds and other follow-up events may carry no plan or metadata. If the
+  // reference matches a payment we already recorded, it is ours.
+  if (!isSales && reference) {
+    const known = await db.payment.findUnique({
+      where: { reference },
+      select: { companyId: true },
+    });
+    if (known) {
+      isSales = true;
+      companyId = known.companyId;
+    }
   }
 
   const record = {
