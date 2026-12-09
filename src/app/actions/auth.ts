@@ -10,7 +10,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { DEMO, seedDemoWorkspace } from "@/lib/demo";
-import { queueMail } from "@/lib/mail";
+import { sendMail } from "@/lib/mail";
 import { env } from "@/lib/env";
 import { consume, reset } from "@/lib/rate-limit";
 
@@ -89,7 +89,7 @@ export async function registerCompany(
 
   await createSession({ userId: user.id, email: user.email });
 
-  queueMail({
+  await sendMail({
     to: email,
     subject: "Welcome to Sales Assist",
     text: [

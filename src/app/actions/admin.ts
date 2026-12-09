@@ -8,6 +8,7 @@ import { isPlatformAdmin } from "@/lib/platform";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { addMinutes } from "@/lib/meter";
 import { disableSubscription, refundTransaction } from "@/lib/paystack";
+import { sendMail } from "@/lib/mail";
 
 async function requireAdmin() {
   const user = await getCurrentUser();
@@ -84,6 +85,30 @@ export async function grantCompanyMinutes(formData: FormData): Promise<void> {
   });
   await audit(actor.email, "grant", companyId, `Granted ${amount} minutes`);
   revalidatePath("/admin");
+}
+
+/** Send one email to the signed-in admin, to prove SMTP works in production. */
+export async function sendTestEmail(): Promise<void> {
+  const actor = await requireAdmin();
+
+  const ok = await sendMail({
+    to: actor.email,
+    subject: "Sales Assist email test",
+    text: [
+      "This is a test from the owner console.",
+      "",
+      "If it arrived, transactional email is connected for this deployment.",
+    ].join("\n"),
+  });
+
+  await audit(
+    actor.email,
+    "email",
+    null,
+    ok ? "Sent a test email" : "Test email failed"
+  );
+
+  redirect(ok ? "/admin?mail=ok" : "/admin?mail=failed");
 }
 
 /**

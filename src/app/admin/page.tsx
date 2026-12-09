@@ -10,6 +10,7 @@ import {
   grantCompanyMinutes,
   refundCompanyPayment,
   resetCompanyUsage,
+  sendTestEmail,
   updateCompanyPlan,
 } from "@/app/actions/admin";
 import { features, env } from "@/lib/env";
@@ -34,7 +35,7 @@ function ago(date: Date | null): string {
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: { refund?: string; cancel?: string };
+  searchParams: { refund?: string; cancel?: string; mail?: string };
 }) {
   const user = await requireUser();
   if (!isPlatformAdmin(user.email)) notFound();
@@ -156,6 +157,13 @@ export default async function AdminPage({
             "Paystack could not disable the subscription. Check the dashboard."}
           {searchParams.cancel === "no-subscription" &&
             "No Paystack subscription code is stored for this workspace."}
+        </div>
+      )}
+      {searchParams.mail && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          {searchParams.mail === "ok"
+            ? "Test email sent to your admin address."
+            : "The test email failed. Check the SMTP settings and the server log."}
         </div>
       )}
 
@@ -303,6 +311,11 @@ export default async function AdminPage({
             Refunds and cancellations call Paystack directly. A refund pauses the
             workspace; a cancellation keeps access until the paid period ends.
           </p>
+          <form action={sendTestEmail} style={{ marginTop: 12 }}>
+            <button className="btn secondary small" type="submit">
+              Email me a test
+            </button>
+          </form>
         </div>
       </div>
 
