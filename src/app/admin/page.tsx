@@ -57,7 +57,11 @@ export default async function AdminPage({
   const rows = companies.map((company) => {
     const wallet = usageState(company);
     const plan = planFor(company.plan);
-    const revenue = isPaidPlan(company.plan) ? plan.price : 0;
+    const revenue = isPaidPlan(company.plan)
+      ? company.billingInterval === "year"
+        ? Math.round(plan.priceYear / 12)
+        : plan.price
+      : 0;
     // Provider costs are billed in USD; the console reports rand.
     const costUsd = company.usage.reduce((sum, u) => sum + u.costUsd, 0);
     const cost = costUsd * env.USD_TO_ZAR;
