@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { verifyWebhook } from "@/lib/paystack";
+import { sendManageEmail, verifyWebhook } from "@/lib/paystack";
 import { planForPaystackCode } from "@/lib/plans";
 import { creditTopUp } from "@/lib/topup";
 
@@ -231,6 +231,13 @@ async function handleSalesEvent(
         where: { id: companyId },
         data: { paymentFailedAt: new Date() },
       });
+      // Use Paystack's own email so the customer gets the card-update link
+      // even if they never open the app.
+      const company = await db.company.findUnique({
+        where: { id: companyId },
+        select: { paystackSubscriptionCode: true },
+      });
+      await sendManageEmail(company?.paystackSubscriptionCode).catch(() => false);
       return;
     }
 

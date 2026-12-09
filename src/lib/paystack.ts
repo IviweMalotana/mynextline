@@ -211,6 +211,17 @@ export async function subscriptionManageLink(
   return link.startsWith("http") ? link : `https://${link}`;
 }
 
+/** Ask Paystack to email the customer its card-update link. */
+export async function sendManageEmail(
+  code: string | null | undefined
+): Promise<boolean> {
+  if (!code) return false;
+  const body = await call(`/subscription/${encodeURIComponent(code)}/manage/email`, {
+    method: "POST",
+  });
+  return Boolean(body?.status);
+}
+
 /** Stop future charges. Returns false if Paystack refused or no code is stored. */
 export async function disableSubscription(
   code: string | null | undefined
