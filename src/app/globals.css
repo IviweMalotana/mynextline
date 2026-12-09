@@ -1510,6 +1510,40 @@ a.plan-annual:hover { color: var(--ink); }
   color: #b8452f;
   font-weight: 700;
 }
+.product-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.product-total {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+  font-size: 13px;
+}
+.product-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.product-tag.sales {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.product-tag.baton {
+  background: rgba(120, 150, 255, 0.14);
+  color: #5b74c9;
+}
 
 /* Sidebar polish */
 .sidebar { background: var(--surface); border-right: 1px solid var(--line); }
