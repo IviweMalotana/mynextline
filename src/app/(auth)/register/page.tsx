@@ -39,6 +39,11 @@ export default function RegisterPage() {
               <input id="password" name="password" type="password" placeholder="At least 10 characters" minLength={10} autoComplete="new-password" required />
             </div>
             {state?.error && <div className="error">{state.error}</div>}
+            <p className="auth-legal">
+              By creating an account you agree to the{" "}
+              <Link href="/terms">terms of service</Link> and the{" "}
+              <Link href="/privacy">privacy policy</Link>.
+            </p>
             <SubmitButton pendingText="Creating...">Create workspace</SubmitButton>
           </form>
 

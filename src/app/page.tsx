@@ -223,6 +223,9 @@ export default async function Home() {
           <Link href="/login">Sign in</Link>
           <Link href="/register">Create account</Link>
           <a href="#pricing">Pricing</a>
+          <Link href="/terms">Terms</Link>
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/refunds">Refunds</Link>
         </nav>
       </footer>
     </div>
