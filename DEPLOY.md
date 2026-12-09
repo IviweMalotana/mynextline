@@ -79,9 +79,10 @@ Dashboard steps:
    charged; the app never sends an amount for subscriptions.
 2. **Settings → API Keys & Webhooks** → set the webhook URL to the Baton
    endpoint (`https://baton-production-*.up.railway.app/api/webhooks/paystack`).
-   Baton owns the shared account's webhook and mirrors every verified event to
-   `https://your-app.example.com/api/paystack/webhook`, so Sales Assist still
-   sees its own events without owning the endpoint.
+   Baton owns the shared account's webhook; set
+   `PAYSTACK_FORWARD_WEBHOOK_URL=https://your-app.example.com/api/paystack/webhook`
+   on the Baton service so every verified event is mirrored here. Sales Assist
+   records non-Sales events as `mirrored` and never forwards them back.
 3. Copy the secret key into `PAYSTACK_SECRET_KEY` and each plan code into the six
    variables. `APP_URL` must be the public origin: it is used for the checkout
    callback (`/api/billing/callback`).
