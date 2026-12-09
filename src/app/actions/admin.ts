@@ -15,14 +15,26 @@ async function requireAdmin() {
   return user;
 }
 
+async function audit(
+  actorEmail: string,
+  action: string,
+  companyId: string | null,
+  detail: string
+): Promise<void> {
+  await db.adminAudit.create({
+    data: { actorEmail, action, companyId, detail },
+  });
+}
+
 export async function updateCompanyPlan(formData: FormData): Promise<void> {
-  await requireAdmin();
+  const actor = await requireAdmin();
   const companyId = String(formData.get("companyId") ?? "");
   const plan = String(formData.get("plan") ?? "");
   if (!companyId || !plan) return;
 
   if (plan === "paused") {
     await db.company.update({ where: { id: companyId }, data: { plan: "paused" } });
+    await audit(actor.email, "plan", companyId, "Paused the workspace");
     revalidatePath("/admin");
     return;
   }
@@ -41,23 +53,25 @@ export async function updateCompanyPlan(formData: FormData): Promise<void> {
       periodStartedAt: new Date(),
     },
   });
+  await audit(actor.email, "plan", companyId, `Set plan to ${chosen.name}`);
   revalidatePath("/admin");
 }
 
 export async function resetCompanyUsage(formData: FormData): Promise<void> {
-  await requireAdmin();
+  const actor = await requireAdmin();
   const companyId = String(formData.get("companyId") ?? "");
   if (!companyId) return;
   await db.company.update({
     where: { id: companyId },
     data: { minutesUsed: 0, periodStartedAt: new Date() },
   });
+  await audit(actor.email, "reset", companyId, "Reset the usage period");
   revalidatePath("/admin");
 }
 
 /** Add support credits without touching the plan or the period. */
 export async function grantCompanyMinutes(formData: FormData): Promise<void> {
-  await requireAdmin();
+  const actor = await requireAdmin();
   const companyId = String(formData.get("companyId") ?? "");
   const minutes = Number(formData.get("minutes") ?? 0);
   if (!companyId || !Number.isFinite(minutes)) return;
@@ -68,6 +82,7 @@ export async function grantCompanyMinutes(formData: FormData): Promise<void> {
   await addMinutes(companyId, amount, "grant", {
     note: "Support credit from the owner portal",
   });
+  await audit(actor.email, "grant", companyId, `Granted ${amount} minutes`);
   revalidatePath("/admin");
 }
 
@@ -76,7 +91,7 @@ export async function grantCompanyMinutes(formData: FormData): Promise<void> {
  * workspace is paused. Paystack does the money; this only records it.
  */
 export async function refundCompanyPayment(formData: FormData): Promise<void> {
-  await requireAdmin();
+  const actor = await requireAdmin();
   const companyId = String(formData.get("companyId") ?? "");
   if (!companyId) return;
 
@@ -95,6 +110,7 @@ export async function refundCompanyPayment(formData: FormData): Promise<void> {
   );
 
   if (!ok) {
+    await audit(actor.email, "refund", companyId, `Refund failed for ${payment.reference}`);
     redirect("/admin?refund=failed");
   }
 
@@ -106,6 +122,12 @@ export async function refundCompanyPayment(formData: FormData): Promise<void> {
     where: { id: companyId },
     data: { plan: "paused", cancelAtPeriodEnd: false },
   });
+  await audit(
+    actor.email,
+    "refund",
+    companyId,
+    `Refunded ${payment.reference} (${payment.amountCents / 100} ${payment.currency}) and paused the workspace`
+  );
 
   revalidatePath("/admin");
   redirect("/admin?refund=ok");
@@ -113,7 +135,7 @@ export async function refundCompanyPayment(formData: FormData): Promise<void> {
 
 /** Stop future charges but keep access until the paid period ends. */
 export async function cancelCompanySubscription(formData: FormData): Promise<void> {
-  await requireAdmin();
+  const actor = await requireAdmin();
   const companyId = String(formData.get("companyId") ?? "");
   if (!companyId) return;
 
@@ -128,6 +150,7 @@ export async function cancelCompanySubscription(formData: FormData): Promise<voi
 
   const ok = await disableSubscription(company.paystackSubscriptionCode);
   if (!ok) {
+    await audit(actor.email, "cancel", companyId, "Paystack refused the cancellation");
     redirect("/admin?cancel=failed");
   }
 
@@ -135,6 +158,12 @@ export async function cancelCompanySubscription(formData: FormData): Promise<voi
     where: { id: companyId },
     data: { cancelAtPeriodEnd: true },
   });
+  await audit(
+    actor.email,
+    "cancel",
+    companyId,
+    `Cancelled ${company.paystackSubscriptionCode} at period end`
+  );
 
   revalidatePath("/admin");
   redirect("/admin?cancel=ok");

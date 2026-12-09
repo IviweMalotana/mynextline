@@ -34,6 +34,7 @@ model Company {
   paystackEmailToken       String?
   billingInterval          String    @default("month") // month | year
   cancelAtPeriodEnd        Boolean   @default(false)
+  paymentFailedAt          DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -84,6 +85,18 @@ model PaymentEvent {
 
   @@index([createdAt])
   @@index([product, createdAt])
+}
+
+/// Manual actions taken from the owner console, so money movements have a trail.
+model AdminAudit {
+  id         String   @id @default(cuid())
+  actorEmail String
+  action     String // refund | cancel | plan | grant | reset
+  companyId  String?
+  detail     String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 /// An audit trail for every minute that entered a wallet: the period grant,

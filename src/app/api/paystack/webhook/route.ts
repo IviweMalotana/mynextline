@@ -160,6 +160,7 @@ async function handleSalesEvent(
           paystackSubscriptionCode: data.subscription_code ?? null,
           paystackCustomerCode: data.customer?.customer_code ?? null,
           ...(data.email_token ? { paystackEmailToken: data.email_token } : {}),
+          paymentFailedAt: null,
           ...(mapped
             ? {
                 plan: mapped.plan.id,
@@ -191,10 +192,34 @@ async function handleSalesEvent(
         },
         update: { amountCents: data.amount ?? 0, status: "success" },
       });
+      // A successful charge clears any dunning state.
+      await db.company.update({
+        where: { id: companyId },
+        data: { paymentFailedAt: null },
+      });
       return;
     }
 
-    case "invoice.payment_failed":
+    case "invoice.payment_failed": {
+      if (!companyId) return;
+      // Keep access for GRACE_DAYS; usageState blocks once the window closes.
+      await db.company.update({
+        where: { id: companyId },
+        data: { paymentFailedAt: new Date() },
+      });
+      return;
+    }
+
+    case "subscription.not_renew": {
+      if (!companyId) return;
+      // The customer cancelled but has paid to the end of the period.
+      await db.company.update({
+        where: { id: companyId },
+        data: { cancelAtPeriodEnd: true },
+      });
+      return;
+    }
+
     case "subscription.disable": {
       if (!companyId) return;
       await db.company.update({

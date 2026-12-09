@@ -154,6 +154,19 @@ async function fetchEmailToken(code: string): Promise<string | null> {
   return body?.data?.email_token ?? null;
 }
 
+/** Hosted page where a customer updates their card or cancels. */
+export async function subscriptionManageLink(
+  code: string | null | undefined
+): Promise<string | null> {
+  if (!code) return null;
+  const body = await call<{ link?: string }>(
+    `/subscription/${encodeURIComponent(code)}/manage/link`
+  );
+  const link = body?.data?.link;
+  if (!link) return null;
+  return link.startsWith("http") ? link : `https://${link}`;
+}
+
 /** Stop future charges. Returns false if Paystack refused or no code is stored. */
 export async function disableSubscription(
   code: string | null | undefined

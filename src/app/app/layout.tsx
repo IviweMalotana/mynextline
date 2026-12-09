@@ -22,6 +22,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
       bonusMinutes: true,
       carryOverMinutes: true,
       minutesUsed: true,
+      paymentFailedAt: true,
     },
   });
   const wallet = company ? usageState(company) : null;

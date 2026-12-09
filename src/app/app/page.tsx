@@ -70,6 +70,23 @@ export default async function Dashboard() {
         </div>
       )}
 
+      {(usage.pastDue || usage.graceExpired) && (
+        <div className="notice" style={{ marginBottom: 16 }}>
+          <strong>
+            {usage.graceExpired
+              ? "Payment failed and the grace period has ended."
+              : "Payment failed."}
+          </strong>{" "}
+          {usage.pastDue && usage.graceEndsAt
+            ? `Coaching stops on ${usage.graceEndsAt.toLocaleDateString("en-GB")}. `
+            : ""}
+          <a className="btn-link" href="/api/billing/manage">
+            Update your card
+          </a>
+          .
+        </div>
+      )}
+
       <div className="stat-grid">
         <div className="stat-card">
           <div className="stat-label">
