@@ -81,6 +81,22 @@ The server side adds:
   (`getCurrentUserFromRequest`).
 - `src/app/api/coach/session/route.ts` for JSON session creation.
 
+## Publishing
+
+The extension now ships icons (`icons/icon-16/32/48/128.png`) and a store-ready
+privacy policy (`PRIVACY.md`). Before submitting to the Chrome Web Store:
+
+1. Bump `version` in `manifest.json`.
+2. Take one screenshot of the side panel during a call and one of the options
+   page.
+3. Use `PRIVACY.md` as the privacy policy (host it at a public URL and link it).
+4. Justify the permissions in the review form: `tabCapture` to hear the call,
+   `cookies` to read the session for the configured server, microphone to
+   include the salesperson, `sidePanel` for the cues, `storage` for the server
+   address.
+5. Publish as unlisted first, install from the store, and run one real call
+   before making it public.
+
 ## Limitations
 
 - The app itself still cannot be iframed in the side panel: `next.config.js`
