@@ -1393,6 +1393,51 @@ a.plan-annual:hover { color: var(--ink); }
   color: var(--muted);
 }
 .guarantee strong { color: var(--ink); }
+
+.legal-page {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 1.65;
+}
+.legal-page h1 {
+  margin: 18px 0 4px;
+  font-size: clamp(28px, 4vw, 38px);
+  letter-spacing: -0.02em;
+}
+.legal-page h2 {
+  margin: 30px 0 8px;
+  font-size: 17px;
+}
+.legal-page p,
+.legal-page li {
+  color: var(--muted);
+}
+.legal-page ul {
+  padding-left: 20px;
+}
+.legal-page a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.legal-meta {
+  color: var(--faint);
+  font-size: 12.5px;
+}
+.auth-legal {
+  margin: 2px 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.auth-legal a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
 .plan-price { font-size: 34px; font-weight: 640; letter-spacing: -.05em; }
 .plan-price span { font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
 .plan-card ul { margin: 4px 0 8px; padding-left: 16px; color: var(--muted); font-size: 13px; }
