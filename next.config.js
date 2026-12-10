@@ -6,6 +6,22 @@ const nextConfig = {
   // The Windows installer runs the Next server itself; a standalone build keeps
   // the bundle small enough to ship and lets Electron spawn server.js.
   ...(desktopBuild ? { output: "standalone" } : {}),
+  // The file parsers are CommonJS/Node-only; load them at runtime.
+  serverExternalPackages: ["pdf-parse", "mammoth"],
+  ...(desktopBuild
+    ? {
+        // Prisma's query engine and the two runtime parsers are easy for the
+        // standalone tracer to miss.
+        outputFileTracingIncludes: {
+          "/**/*": [
+            "./node_modules/.prisma/client/**/*",
+            "./node_modules/@prisma/client/**/*",
+            "./node_modules/pdf-parse/**/*",
+            "./node_modules/mammoth/**/*",
+          ],
+        },
+      }
+    : {}),
   async rewrites() {
     return [
       // The image optimiser is unused. Block it at the routing layer so the
@@ -45,26 +61,9 @@ const nextConfig = {
   },
   reactStrictMode: true,
   experimental: {
-    instrumentationHook: true,
-    // The file parsers are CommonJS/Node-only; load them at runtime.
-    serverComponentsExternalPackages: ["pdf-parse", "mammoth"],
     serverActions: {
       bodySizeLimit: "15mb",
     },
-    ...(desktopBuild
-      ? {
-          // Prisma's query engine and the two runtime parsers are easy for the
-          // standalone tracer to miss.
-          outputFileTracingIncludes: {
-            "/**/*": [
-              "./node_modules/.prisma/client/**/*",
-              "./node_modules/@prisma/client/**/*",
-              "./node_modules/pdf-parse/**/*",
-              "./node_modules/mammoth/**/*",
-            ],
-          },
-        }
-      : {}),
   },
 };
 

@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { useFormState } from "react-dom";
+import { useActionState } from "react";
 import { uploadDocument, type DocumentState } from "@/app/actions/documents";
 import { SubmitButton } from "./SubmitButton";
 
 export function UploadForm() {
-  const [state, action] = useFormState<DocumentState, FormData>(
+  const [state, action] = useActionState<DocumentState, FormData>(
     uploadDocument,
     undefined
   );

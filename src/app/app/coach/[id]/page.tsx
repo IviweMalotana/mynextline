@@ -10,12 +10,13 @@ export const dynamic = "force-dynamic";
 export default async function CoachSessionPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
   const user = await requireUser();
   const [session, company] = await Promise.all([
     db.session.findFirst({
-      where: { id: params.id, companyId: user.companyId },
+      where: { id, companyId: user.companyId },
     }),
     db.company.findUnique({ where: { id: user.companyId } }),
   ]);

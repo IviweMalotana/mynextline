@@ -1,6 +1,7 @@
 "use client";
 
-import { useFormState, useFormStatus } from "react-dom";
+import { useActionState } from "react";
+import { useFormStatus } from "react-dom";
 import { resetPlaybook, savePlaybook, type PlaybookState } from "@/app/actions/playbook";
 
 function SaveButton() {
@@ -19,7 +20,7 @@ export function PlaybookForm({
   content: string;
   defaultContent: string;
 }) {
-  const [state, action] = useFormState<PlaybookState, FormData>(savePlaybook, undefined);
+  const [state, action] = useActionState<PlaybookState, FormData>(savePlaybook, undefined);
 
   return (
     <form action={action}>

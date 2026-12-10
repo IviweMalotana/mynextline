@@ -1,6 +1,6 @@
 # Sales Assist - Next.js + Prisma.
 # No Chromium or background worker: the app is a request/response server.
-FROM node:20-slim
+FROM node:22-slim
 
 WORKDIR /app
 

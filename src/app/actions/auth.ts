@@ -35,9 +35,10 @@ async function uniqueSlug(base: string): Promise<string> {
   return slug;
 }
 
-function clientIp(): string {
-  const forwarded = headers().get("x-forwarded-for");
-  return forwarded?.split(",")[0]?.trim() || headers().get("x-real-ip") || "local";
+async function clientIp(): Promise<string> {
+  const store = await headers();
+  const forwarded = store.get("x-forwarded-for");
+  return forwarded?.split(",")[0]?.trim() || store.get("x-real-ip") || "local";
 }
 
 export type ActionState = { error?: string } | undefined;
@@ -56,7 +57,7 @@ export async function registerCompany(
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return { error: "Enter a valid email." };
   if (password.length < 10) return { error: "Password must be at least 10 characters." };
 
-  const gate = consume(`register:${clientIp()}`, 10, 60 * 60 * 1000);
+  const gate = consume(`register:${await clientIp()}`, 10, 60 * 60 * 1000);
   if (!gate.allowed) {
     return { error: "Too many accounts created from here. Try again later." };
   }
@@ -121,7 +122,7 @@ export async function login(
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { error: "Email and password are required." };
 
-  const ip = clientIp();
+  const ip = await clientIp();
   const gate = consume(`login:${ip}:${email}`, 8, LOCK_MINUTES * 60 * 1000);
   if (!gate.allowed) {
     return {
@@ -184,6 +185,6 @@ export async function logout(): Promise<void> {
   // not just the cookie on this browser.
   const session = await readSession();
   if (session) await revokeSessions(session.userId);
-  else destroySession();
+  else await destroySession();
   redirect("/login");
 }

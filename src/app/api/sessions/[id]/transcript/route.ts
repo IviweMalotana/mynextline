@@ -17,13 +17,14 @@ function time(date: Date): string {
 /** Download a call transcript, including the coaching cues, as Markdown. */
 export async function GET(
   _req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   const user = await getCurrentUser();
   if (!user) return new Response("Unauthorized", { status: 401 });
 
   const session = await db.session.findFirst({
-    where: { id: params.id, companyId: user.companyId },
+    where: { id, companyId: user.companyId },
     include: { messages: { orderBy: { createdAt: "asc" } } },
   });
   if (!session) return new Response("Not found", { status: 404 });

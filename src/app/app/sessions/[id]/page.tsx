@@ -41,11 +41,12 @@ function parseCitations(raw: string): Citation[] {
 export default async function SessionPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
+  const { id } = await params;
   const user = await requireUser();
   const session = await db.session.findFirst({
-    where: { id: params.id, companyId: user.companyId },
+    where: { id, companyId: user.companyId },
     include: { messages: { orderBy: { createdAt: "asc" } } },
   });
   if (!session) notFound();
