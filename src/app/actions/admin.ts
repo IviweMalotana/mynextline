@@ -8,7 +8,7 @@ import { isPlatformAdmin } from "@/lib/platform";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { addMinutes } from "@/lib/meter";
 import { disableSubscription, refundTransaction } from "@/lib/paystack";
-import { sendMail } from "@/lib/mail";
+import { sendMailWithError } from "@/lib/mail";
 
 async function requireAdmin() {
   const user = await getCurrentUser();
@@ -91,7 +91,7 @@ export async function grantCompanyMinutes(formData: FormData): Promise<void> {
 export async function sendTestEmail(): Promise<void> {
   const actor = await requireAdmin();
 
-  const ok = await sendMail({
+  const result = await sendMailWithError({
     to: actor.email,
     subject: "Sales Assist email test",
     text: [
@@ -105,10 +105,12 @@ export async function sendTestEmail(): Promise<void> {
     actor.email,
     "email",
     null,
-    ok ? "Sent a test email" : "Test email failed"
+    result.ok
+      ? "Sent a test email"
+      : `Test email failed: ${result.error ?? "unknown error"}`
   );
 
-  redirect(ok ? "/admin?mail=ok" : "/admin?mail=failed");
+  redirect(result.ok ? "/admin?mail=ok" : "/admin?mail=failed");
 }
 
 /**
