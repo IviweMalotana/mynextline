@@ -39,11 +39,46 @@ export interface MailResult {
 
 /** Same as sendMail, but keeps the provider's error for diagnostics. */
 export async function sendMailWithError(input: MailInput): Promise<MailResult> {
-  if (!features.mail) return { ok: false, error: "SMTP is not configured" };
+  if (!features.mail) return { ok: false, error: "Email is not configured" };
+
+  const from = env.MAIL_FROM || `${legal.product} <${env.SMTP_USER || "onboarding@resend.dev"}>`;
+
+  if (env.RESEND_API_KEY) {
+    try {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${env.RESEND_API_KEY}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          from,
+          to: [input.to],
+          subject: input.subject,
+          text: `${input.text}\n\n— ${legal.product}`,
+        }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(10_000),
+      });
+
+      if (!res.ok) {
+        const detail = await res.text().catch(() => "");
+        return {
+          ok: false,
+          error: `Resend ${res.status}: ${detail.slice(0, 300)}`,
+        };
+      }
+      return { ok: true };
+    } catch (error) {
+      const message = (error as Error).message;
+      console.error("[mail] resend failed", message);
+      return { ok: false, error: message };
+    }
+  }
 
   try {
     await getTransport().sendMail({
-      from: env.MAIL_FROM || `${legal.product} <${env.SMTP_USER}>`,
+      from,
       to: input.to,
       subject: input.subject,
       text: `${input.text}\n\n— ${legal.product}`,

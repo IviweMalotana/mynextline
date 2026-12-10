@@ -39,6 +39,9 @@ export const env = {
   SMTP_PASS: process.env.SMTP_PASS ?? "",
   MAIL_FROM: process.env.MAIL_FROM ?? "",
 
+  // Resend sends over HTTPS, which works where outbound SMTP is blocked.
+  RESEND_API_KEY: process.env.RESEND_API_KEY ?? "",
+
   // Platform console (server-to-server aggregate metrics). Server-only.
   CONSOLE_METRICS_SECRET: process.env.CONSOLE_METRICS_SECRET ?? "",
 
@@ -67,5 +70,5 @@ export const features = {
   ai: Boolean(env.ANTHROPIC_API_KEY || env.DEEPSEEK_API_KEY),
   deepgram: Boolean(env.DEEPGRAM_API_KEY),
   paystack: Boolean(env.PAYSTACK_SECRET_KEY),
-  mail: Boolean(env.SMTP_USER && env.SMTP_PASS),
+  mail: Boolean(env.RESEND_API_KEY || (env.SMTP_USER && env.SMTP_PASS)),
 };
