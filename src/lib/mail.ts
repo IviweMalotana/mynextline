@@ -56,6 +56,7 @@ export async function sendMailWithError(input: MailInput): Promise<MailResult> {
           to: [input.to],
           subject: input.subject,
           text: `${input.text}\n\n— ${legal.product}`,
+          ...(env.MAIL_REPLY_TO ? { reply_to: [env.MAIL_REPLY_TO] } : {}),
         }),
         cache: "no-store",
         signal: AbortSignal.timeout(10_000),
@@ -81,6 +82,7 @@ export async function sendMailWithError(input: MailInput): Promise<MailResult> {
       from,
       to: input.to,
       subject: input.subject,
+      ...(env.MAIL_REPLY_TO ? { replyTo: env.MAIL_REPLY_TO } : {}),
       text: `${input.text}\n\n— ${legal.product}`,
     });
     return { ok: true };
