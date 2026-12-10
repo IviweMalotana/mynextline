@@ -34,7 +34,7 @@ the call, keeps the rep in the problem, and gives one or two lines to say now.
 
 ## Stack
 
-- Next.js 14 App Router, TypeScript, server actions and route handlers
+- Next.js 16 App Router (Turbopack), React 19, TypeScript, server actions and route handlers
 - Prisma + SQLite locally, Postgres in production
 - Self-contained auth: bcrypt + signed http-only JWT cookie
 - Deepgram streaming (server-side audio bridge), DeepSeek for coaching

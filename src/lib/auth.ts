@@ -79,7 +79,8 @@ export async function createSession(payload: { userId: string; email: string }):
       ? process.env.COOKIE_SECURE === "true"
       : process.env.NODE_ENV === "production";
 
-  cookies().set(SESSION_COOKIE, token, {
+  const store = await cookies();
+  store.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: secureCookie,
@@ -88,8 +89,9 @@ export async function createSession(payload: { userId: string; email: string }):
   });
 }
 
-export function destroySession(): void {
-  cookies().delete(SESSION_COOKIE);
+export async function destroySession(): Promise<void> {
+  const store = await cookies();
+  store.delete(SESSION_COOKIE);
 }
 
 /**
@@ -101,7 +103,7 @@ export async function revokeSessions(userId: string): Promise<void> {
     where: { id: userId },
     data: { sessionVersion: { increment: 1 } },
   });
-  destroySession();
+  await destroySession();
 }
 
 async function verifyToken(
@@ -128,7 +130,8 @@ async function verifyToken(
 }
 
 export async function readSession(): Promise<SessionPayload | null> {
-  const token = cookies().get(SESSION_COOKIE)?.value;
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE)?.value;
   return token ? verifyToken(token, WEB_AUDIENCE) : null;
 }
 

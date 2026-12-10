@@ -34,8 +34,6 @@ jobs:
 
       - run: npm run eval:coach
 
-      # Report production advisories. Remove `|| true` once the Next 16 upgrade
-      # lands; the current 14.x line has no patched release for GHSA-955p-x3mx-jcvp.
-      - run: npm audit --omit=dev --audit-level=high || true
+      - run: npm audit --omit=dev --audit-level=high
 
       - run: npm run build

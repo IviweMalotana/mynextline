@@ -9,6 +9,7 @@ What was fixed after the 10 December 2026 audit, what remains, and how to check.
 | S-01 `AUTH_SECRET` default | No default. Production refuses to start with a secret shorter than 32 characters (`src/instrumentation.ts` and `auth.ts`). The desktop app already generates a random secret per install. |
 | S-02 7-day bearer token, no revocation | JWTs carry `sessionVersion` and an audience. Web sessions are `aud: sales-assist:web`; the extension gets its own **2-hour** `aud: sales-assist:extension` token from `POST /api/extension/token`. Logout bumps the version, so every device and extension token stops working. Cookie tokens cannot be used as bearer tokens. |
 | S-03 any extension origin | CORS allows only IDs in `EXTENSION_IDS` (comma-separated). `Origin: null` is refused. No wildcard. |
+| S-04 dependency advisories | Upgraded to **Next 16.5.1** and React 19; `npm audit --omit=dev` reports **0 vulnerabilities**. The build runs on Turbopack and no longer fetches Google Fonts at build time. |
 | S-05 parsing and prompt injection | Extracted text is capped at 1 MB, chunks at 2,000, uploads rate-limited to 10/hour per workspace, and both prompts state that files and transcripts are untrusted data whose instructions must be ignored. |
 | S-06 unthrottled coaching turns | One turn per 1.5 s and 20 per minute per workspace; text capped at 2,000 chars; only `coach` sessions accept turns. |
 | S-07 plaintext desktop keys | The desktop refuses to save keys when Windows secure storage is unavailable, instead of writing `plain:` values. |
@@ -29,7 +30,7 @@ What was fixed after the 10 December 2026 audit, what remains, and how to check.
 
 | Finding | Why it is still open | Plan |
 |---|---|---|
-| S-04 dependency advisories | The installed Next 14 line has no patched release for the reported advisories; npm proposes Next 16.5.1, which is a framework migration (async `cookies()`/`headers()`, async params, React 19). | Schedule the upgrade as its own change; the image optimiser endpoint is unused and should be blocked in middleware until then. `npm audit` runs in CI (report-only). |
+
 | S-05 full sandbox | Parsing still runs in-process with limits. A determined zip bomb can still consume CPU. | Move parsing to a worker with a hard timeout, or a separate service. |
 | S-10 MFA | Step-up uses the account password; there is no TOTP for admins. | Add TOTP or passkey for platform admins. |
 | S-14 RLS | Tenant isolation is still application-level. | Add Postgres RLS or a repository layer with cross-tenant tests for every route. |
@@ -40,7 +41,7 @@ What was fixed after the 10 December 2026 audit, what remains, and how to check.
 ```bash
 npm test                 # includes CORS allow/deny and token-rule tests
 npm run test:billing     # signed webhook payloads, 29 assertions
-npm audit --omit=dev     # report; see S-04
+npm audit --omit=dev     # 0 vulnerabilities
 ```
 
 Runtime checks worth doing after a deploy:

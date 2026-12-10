@@ -23,9 +23,9 @@ export const dynamic = "force-dynamic";
 const localEdition = process.env.LOCAL_EDITION === "1";
 
 export default async function BillingPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: {
+  searchParams: Promise<{
     demo?: string;
     limit?: string;
     paid?: string;
@@ -38,8 +38,9 @@ export default async function BillingPage({
     manageFailed?: string;
     topup?: string;
     topupFailed?: string;
-  };
+  }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const user = await requireUser();
   await rollPeriod(user.companyId);
 

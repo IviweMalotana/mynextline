@@ -34,10 +34,11 @@ function ago(date: Date | null): string {
 }
 
 export default async function AdminPage({
-  searchParams,
+  searchParams: searchParamsPromise,
 }: {
-  searchParams: { refund?: string; cancel?: string; mail?: string; mailtest?: string; confirm?: string };
+  searchParams: Promise<{ refund?: string; cancel?: string; mail?: string; mailtest?: string; confirm?: string }>;
 }) {
+  const searchParams = await searchParamsPromise;
   const user = await requireUser();
   if (!isPlatformAdmin(user.email)) notFound();
 

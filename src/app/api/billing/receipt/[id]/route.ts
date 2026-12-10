@@ -16,13 +16,14 @@ function esc(value: string): string {
 /** A printable receipt for one payment. Scoped to the signed-in workspace. */
 export async function GET(
   _req: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
+  const { id } = await params;
   const user = await getCurrentUser();
   if (!user) return new Response("Unauthorized", { status: 401 });
 
   const payment = await db.payment.findFirst({
-    where: { id: params.id, companyId: user.companyId },
+    where: { id, companyId: user.companyId },
   });
   if (!payment) return new Response("Not found", { status: 404 });
 

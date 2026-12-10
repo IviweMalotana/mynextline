@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Sales Assist is one Next.js 14 App Router app (TypeScript, Prisma, server actions) for live sales-call coaching. The live path is browser mic -> `/api/deepgram/stream` -> Deepgram -> `/api/coach/turn` -> DeepSeek cues. The other mode answers customer questions from uploaded files at `/app/sessions`. There is no worker, CRM or chatbot surface.
+Sales Assist is one Next.js 16 App Router app (Turbopack, React 19, TypeScript, Prisma, server actions) for live sales-call coaching. The live path is browser mic -> `/api/deepgram/stream` -> Deepgram -> `/api/coach/turn` -> DeepSeek cues. The other mode answers customer questions from uploaded files at `/app/sessions`. There is no worker, CRM or chatbot surface.
 
 ## Commands
 
@@ -36,6 +36,7 @@ Use npm. The Dockerfile runs `npm ci` against `package-lock.json`, so keep that 
 
 ## Architecture
 
+- Next.js 16: `cookies()`, `headers()`, `params` and `searchParams` are async and must be awaited. The build runs on Turbopack and must not depend on network fetches (Google Fonts were removed for this reason). File parsers live in top-level `serverExternalPackages`.
 - `src/app/(auth)` = login/register, `src/app/app` = authenticated product, `src/app/admin` = owner portal, `/` = marketing page.
 - Mutations are server actions in `src/app/actions/*`. Streaming, webhooks, checkout and transcript downloads are route handlers in `src/app/api/*`. Most pages are `force-dynamic`.
 - Auth is a signed http-only JWT cookie (`sales_assist_session`). Admin access is the `PLATFORM_ADMIN_EMAILS` allowlist, not a role.
