@@ -14,6 +14,7 @@ import {
   updateCompanyPlan,
 } from "@/app/actions/admin";
 import { features, env } from "@/lib/env";
+import { sendMailWithError } from "@/lib/mail";
 import { ConfirmButton } from "@/components/ConfirmButton";
 
 export const dynamic = "force-dynamic";
@@ -35,10 +36,19 @@ function ago(date: Date | null): string {
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: { refund?: string; cancel?: string; mail?: string };
+  searchParams: { refund?: string; cancel?: string; mail?: string; mailtest?: string };
 }) {
   const user = await requireUser();
   if (!isPlatformAdmin(user.email)) notFound();
+
+  const mailTest =
+    searchParams.mailtest === "1"
+      ? await sendMailWithError({
+          to: user.email,
+          subject: "Sales Assist SMTP check",
+          text: "Diagnostic send from /admin?mailtest=1.",
+        })
+      : null;
 
   const cutoff = new Date(Date.now() - 30 * DAY);
 
@@ -157,6 +167,13 @@ export default async function AdminPage({
             "Paystack could not disable the subscription. Check the dashboard."}
           {searchParams.cancel === "no-subscription" &&
             "No Paystack subscription code is stored for this workspace."}
+        </div>
+      )}
+      {mailTest && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          {mailTest.ok
+            ? "SMTP check: the message was accepted by the server."
+            : `SMTP check failed: ${mailTest.error ?? "unknown error"}`}
         </div>
       )}
       {searchParams.mail && (
