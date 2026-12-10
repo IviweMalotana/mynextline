@@ -1564,6 +1564,25 @@ a.plan-annual:hover { color: var(--ink); }
 .admin-table td { padding: 14px 12px; border-top: 1px solid var(--line); vertical-align: top; font-size: 13.5px; }
 .admin-actions { display: flex; gap: 6px; align-items: center; }
 .admin-actions select { min-height: 34px; padding: 6px 8px; font-size: 12.5px; width: auto; }
+.receipt-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 520px;
+}
+.receipt-table th {
+  text-align: left;
+  padding: 12px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.receipt-table td {
+  padding: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  vertical-align: middle;
+}
 .admin-actions input {
   width: 84px;
   min-height: 34px;

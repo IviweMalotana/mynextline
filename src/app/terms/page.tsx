@@ -35,8 +35,8 @@ export default function TermsPage() {
       <h2>3. Plans, billing and renewal</h2>
       <ul>
         <li>
-          Prices are shown in South African rand and are charged per user, in
-          advance, through Paystack.
+          Prices are shown in South African rand and include VAT. They are charged
+          per user, in advance, through Paystack.
         </li>
         <li>
           Monthly and annual subscriptions renew automatically until cancelled.

@@ -14,6 +14,7 @@ import {
   planFor,
 } from "@/lib/plans";
 import { features } from "@/lib/env";
+import { legal } from "@/lib/legal";
 import { rollPeriod } from "@/lib/meter";
 import { cancelSubscription } from "@/app/actions/billing";
 
@@ -44,6 +45,12 @@ export default async function BillingPage({
 
   const company = await db.company.findUnique({ where: { id: user.companyId } });
   if (!company) return null;
+
+  const payments = await db.payment.findMany({
+    where: { companyId: user.companyId },
+    orderBy: { createdAt: "desc" },
+    take: 12,
+  });
 
   const usage = usageState(company);
   const current = planFor(company.plan);
@@ -266,6 +273,71 @@ export default async function BillingPage({
                 " Paystack is not configured here, so ask support to credit your account."}
             </p>
           </div>
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <h2>Payments</h2>
+          <span className="badge">{payments.length}</span>
+        </div>
+        <div className="panel-body tight">
+          {payments.length === 0 ? (
+            <p className="small muted" style={{ padding: 18, margin: 0 }}>
+              No payments yet. Your receipts appear here after the first charge.
+            </p>
+          ) : (
+            <div className="admin-table-wrap">
+              <table className="receipt-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Description</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {payments.map((payment) => (
+                    <tr key={payment.id}>
+                      <td>{payment.createdAt.toLocaleDateString("en-GB")}</td>
+                      <td>
+                        {payment.note ??
+                          (payment.plan
+                            ? planFor(payment.plan).name
+                            : "Subscription")}
+                      </td>
+                      <td>{money(payment.amountCents / 100)}</td>
+                      <td>
+                        <span
+                          className={`flag ${
+                            payment.status === "refunded" ? "danger" : ""
+                          }`}
+                        >
+                          {payment.status}
+                        </span>
+                      </td>
+                      <td>
+                        <a
+                          className="btn-link"
+                          href={`/api/billing/receipt/${payment.id}`}
+                          target="_blank"
+                          rel="noreferrer"
+                        >
+                          Receipt
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="small muted" style={{ padding: "0 18px 16px", margin: 0 }}>
+            All amounts include VAT. Need an invoice with your company details?
+            Email {legal.email}.
+          </p>
         </div>
       </div>
 

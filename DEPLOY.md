@@ -95,6 +95,30 @@ Refunds and cancellations are issued from `/admin`, not the dashboard, so the
 payment record and the workspace stay in sync. A refund pauses the workspace; a
 cancellation keeps access until the paid period ends.
 
+## Backups and retention
+
+Two layers, because one is not enough:
+
+1. **Railway volume backups.** Open the Postgres service in Railway and check the
+   Backups tab. Enable the daily schedule if the plan offers it.
+2. **Off-platform dumps.** Run the backup script somewhere with the PostgreSQL
+   client installed and the production `DATABASE_URL`:
+
+   ```bash
+   DATABASE_URL="postgresql://..." BACKUP_DIR=/backups node scripts/backup-db.mjs
+   ```
+
+   It writes a compressed `pg_dump` and deletes dumps older than
+   `BACKUP_RETENTION_DAYS` (default 30). Store the output off Railway — another
+   provider, object storage or an encrypted disk. A backup on the same volume as
+   the database is not a backup.
+
+   Restore with
+   `pg_restore --clean --no-owner --no-privileges -d "$DATABASE_URL" <file>`.
+
+Retention, as stated in `/privacy`: transcripts and files until deleted, billing
+records for as long as tax law requires, logs 30 days, backups 30 days rolling.
+
 ## Billing checks
 
 Run the self-test against a scratch database. It drives the webhook with signed
