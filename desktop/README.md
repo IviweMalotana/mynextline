@@ -76,6 +76,12 @@ The `extraResources` entry uses `from: "."` with a `server/**` filter on purpose
 electron-builder refuses to copy a directory named `node_modules` at the root of
 a copied folder, but allows it under a subdirectory.
 
+**Why the installer is ~135 MB.** It bundles Chromium. That is not waste: the
+live-audio path depends on Chromium's streaming `fetch` request body, and the app
+window is a real browser running the Next app. A WebView-based shell would be
+smaller and would break that transport. The packaged app does not need Node or a
+server on the machine.
+
 Unsigned installers trigger Windows SmartScreen. Sign the build with `CSC_LINK`
 and `CSC_KEY_PASSWORD` before distributing it. Use `build/icon.ico` for a branded
 icon (256×256 recommended).
