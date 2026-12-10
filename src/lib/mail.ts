@@ -24,7 +24,18 @@ export interface MailInput {
 
 /** Send one transactional email. Returns false when email is not configured. */
 export async function sendMail(input: MailInput): Promise<boolean> {
-  if (!features.mail) return false;
+  const result = await sendMailWithError(input);
+  return result.ok;
+}
+
+export interface MailResult {
+  ok: boolean;
+  error?: string;
+}
+
+/** Same as sendMail, but keeps the provider's error for diagnostics. */
+export async function sendMailWithError(input: MailInput): Promise<MailResult> {
+  if (!features.mail) return { ok: false, error: "SMTP is not configured" };
 
   try {
     await getTransport().sendMail({
@@ -33,10 +44,11 @@ export async function sendMail(input: MailInput): Promise<boolean> {
       subject: input.subject,
       text: `${input.text}\n\n— ${legal.product}`,
     });
-    return true;
+    return { ok: true };
   } catch (error) {
-    console.error("[mail] send failed", (error as Error).message);
-    return false;
+    const message = (error as Error).message;
+    console.error("[mail] send failed", message);
+    return { ok: false, error: message };
   }
 }
 
