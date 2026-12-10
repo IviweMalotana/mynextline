@@ -93,10 +93,33 @@ download any thread, coached or Q&A, as Markdown.
 | Closer Elite | R2,499/mo (R24,990/yr) | 5,000 | 300 |
 
 Prices are founding-cohort prices shown against a struck-through anchor
-(R899 / R1,799 / R3,499). Usage is recorded per call (minutes, tokens, estimated
-USD) and shown in the owner console. Minutes are charged from the audio route,
-with a five-day grace period after a failed renewal. Top-ups are one-off charges:
-200 min R179, 500 min R399, 1,200 min R849. Rates live in `src/lib/env.ts`.
+(R899 / R1,799 / R3,499) and include VAT. Usage is recorded per call (minutes,
+tokens, estimated USD) and shown in the owner console. Minutes are charged from
+the audio route, with a five-day grace period after a failed renewal. Top-ups are
+one-off charges: 200 min R179, 500 min R399, 1,200 min R849.
+
+At R20/$ the provider cost is about R0.24 per coached minute, so the founding
+prices hold roughly 68% / 60% / 52% margin at full usage. Overage is a hard stop
+with top-ups, not a surprise bill.
+
+## Tests and evidence
+
+```bash
+npm test              # unit and fixture tests; no network, no database
+npm run test:billing  # signed webhook payloads against a scratch database
+npm run eval:coach    # coach fixtures, checked against the cue rules
+npm run typecheck
+npm run build
+```
+
+`npm test` covers the wallet and grace rules, plan normalisation, the rand
+ladder, and the cue validator: at most two cues, 25 words, no repetition, and no
+number that is not in the transcript or the company files.
+`scripts/coach-eval.ts` runs six ordinary call fixtures through the real coach
+turn and prints every cue; it exits non-zero if any breaks the rules. With an AI
+key it exercises the model, without one the rule-based fallback.
+
+`.github/workflows/ci.yml` runs all of the above on every push and pull request.
 
 ## Billing checks
 

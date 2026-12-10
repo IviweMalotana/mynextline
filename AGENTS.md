@@ -8,7 +8,10 @@ Sales Assist is one Next.js 14 App Router app (TypeScript, Prisma, server action
 - `npm run setup` - `prisma db push` plus an idempotent demo seed. Run after schema changes or to repair the local DB.
 - `npm run dev` - serves on `http://localhost:3000` unless `PORT` is set, even though README and `APP_URL` say 3001. Use `PORT=3001 npm run dev` when the port must match.
 - `npm run typecheck` - fast TS check.
-- `npm run build` - runs `prisma generate`, then the production build. This is the full verification step. There is no test suite and no lint script; do not invent `npm test` or `npm run lint`.
+- `npm test` - unit and fixture tests (`node --import tsx --test tests/*.test.ts`). No network or database.
+- `npm run test:billing` - drives the real webhook with signed payloads against a scratch database (push the schema first).
+- `npm run eval:coach` - runs the coach fixtures through the real coach turn and validates the cue rules; exits non-zero on a bad cue.
+- `npm run build` - runs `prisma generate`, then the production build. This is the full verification step. There is no lint script; do not invent `npm run lint`.
 - Regenerate the Prisma client after schema edits: `npm run prisma:generate`.
 - Desktop shell: `npm run desktop:install` once, then `npm run desktop:dev` with the web app running on :3000. `npm run desktop:dist` builds `desktop/release/SalesAssist-Setup-*.exe`. Desktop builds need Node 22.12+ (Electron's requirement), and the NSIS target is Windows-first.
 
