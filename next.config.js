@@ -6,6 +6,13 @@ const nextConfig = {
   // The Windows installer runs the Next server itself; a standalone build keeps
   // the bundle small enough to ship and lets Electron spawn server.js.
   ...(desktopBuild ? { output: "standalone" } : {}),
+  async rewrites() {
+    return [
+      // The image optimiser is unused. Block it at the routing layer so the
+      // handler behind unauthenticated RCE advisories is unreachable.
+      { source: "/_next/image", destination: "/api/blocked" },
+    ];
+  },
   async headers() {
     const securityHeaders = [
       { key: "X-Frame-Options", value: "DENY" },
