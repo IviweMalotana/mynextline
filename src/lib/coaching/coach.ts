@@ -37,13 +37,21 @@ export async function coachTurn(args: {
   playbook: string;
   companyId: string;
   previous: string[];
+  /** Tests and evals supply facts directly instead of reading the database. */
+  factsOverride?: string;
 }): Promise<CoachResult> {
   const recent = args.transcript.slice(-14).join("\n").slice(-6000);
-  const chunks = await retrieve(args.companyId, args.transcript.slice(-4).join(" "), 4);
-  const facts = chunks
-    .map((c) => `${c.documentName}: ${excerpt(c.text, 700)}`)
-    .join("\n\n")
-    .slice(0, 5000);
+
+  let facts: string;
+  if (args.factsOverride !== undefined) {
+    facts = args.factsOverride.slice(0, 5000);
+  } else {
+    const chunks = await retrieve(args.companyId, args.transcript.slice(-4).join(" "), 4);
+    facts = chunks
+      .map((c) => `${c.documentName}: ${excerpt(c.text, 700)}`)
+      .join("\n\n")
+      .slice(0, 5000);
+  }
 
   if (!features.ai) {
     return { ...fallback(args.transcript), model: "fallback", tokensIn: 0, tokensOut: 0 };
@@ -169,6 +177,15 @@ async function anthropic(user: string): Promise<{ text: string; tokensIn: number
 function fallback(transcript: string[]): { cues: CoachCue[] } {
   const last = transcript.slice(-3).join(" ").toLowerCase();
   const rules: { match: RegExp; cue: CoachCue }[] = [
+    {
+      match: /(upset|fed up|angry|frustrat|broken|not working|second time|disappoint)/,
+      cue: {
+        kind: "note",
+        title: "Acknowledge first",
+        say: "I am sorry. That is on us. Tell me what happened.",
+        why: "Take the hit before asking for anything; a defence now reads as an excuse.",
+      },
+    },
     {
       match: /(expensive|price|cost|budget|afford)/,
       cue: {
