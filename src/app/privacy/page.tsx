@@ -60,7 +60,17 @@ export default function PrivacyPage() {
       <p>
         To provide the service you asked for (performance of our contract), to
         bill you, to keep the service secure, and to meet legal obligations. We
-        do not sell personal information or use your content to train models.
+        do not sell personal information, we do not share it for advertising, and
+        we do not use your content to train models.
+      </p>
+
+      <h2>We do not sell or share your data</h2>
+      <p>
+        Your files, transcripts and cues are visible only to the people in your
+        workspace and to the processors listed below, who handle them on our
+        instructions under contract. We do not sell, rent or trade personal
+        information, and we do not disclose it to anyone else unless the law
+        requires it.
       </p>
 
       <h2>Who processes it</h2>
@@ -92,7 +102,12 @@ export default function PrivacyPage() {
       <p>
         Transcripts and files stay until you delete them or close your account.
         Billing records are kept for as long as tax law requires. Server logs are
-        kept briefly.
+        kept for 30 days. Encrypted database backups are kept for 30 days on a
+        rolling basis, then destroyed.
+      </p>
+      <p>
+        When you delete something, it is removed from the live database
+        immediately and disappears from backups within the 30-day window.
       </p>
 
       <h2>Your rights</h2>

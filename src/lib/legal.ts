@@ -5,7 +5,7 @@
 export const legal = {
   product: "Sales Assist",
   entity: process.env.LEGAL_ENTITY ?? "Be Different Packaging",
-  email: process.env.LEGAL_EMAIL ?? "hello@bedifferentpackaging.com",
+  email: process.env.LEGAL_EMAIL ?? "georgie@bedifferentpackaging.com",
   jurisdiction: process.env.LEGAL_JURISDICTION ?? "South Africa",
-  updated: "9 December 2026",
+  updated: "10 December 2026",
 };

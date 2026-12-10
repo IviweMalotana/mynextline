@@ -202,7 +202,7 @@ export default async function Home() {
         </div>
 
         <p className="small muted" style={{ textAlign: "center", marginTop: 18 }}>
-          Billed per user. The trial does not ask for a card.
+          Prices include VAT. Billed per user. The trial does not ask for a card.
         </p>
       </section>
 

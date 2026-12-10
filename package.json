@@ -15,6 +15,7 @@
     "db:push": "prisma db push",
     "seed": "tsx prisma/seed.ts",
     "setup": "prisma db push && tsx prisma/seed.ts",
+    "backup": "node scripts/backup-db.mjs",
     "desktop:install": "npm --prefix desktop install",
     "desktop:server": "node scripts/build-desktop-server.mjs",
     "desktop:dev": "npm run desktop:server && npm --prefix desktop start",
