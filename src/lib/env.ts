@@ -38,6 +38,7 @@ export const env = {
   SMTP_USER: process.env.SMTP_USER ?? "",
   SMTP_PASS: process.env.SMTP_PASS ?? "",
   MAIL_FROM: process.env.MAIL_FROM ?? "",
+  MAIL_REPLY_TO: process.env.MAIL_REPLY_TO ?? "",
 
   // Resend sends over HTTPS, which works where outbound SMTP is blocked.
   RESEND_API_KEY: process.env.RESEND_API_KEY ?? "",
