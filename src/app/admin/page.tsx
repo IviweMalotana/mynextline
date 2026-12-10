@@ -36,7 +36,7 @@ function ago(date: Date | null): string {
 export default async function AdminPage({
   searchParams,
 }: {
-  searchParams: { refund?: string; cancel?: string; mail?: string; mailtest?: string };
+  searchParams: { refund?: string; cancel?: string; mail?: string; mailtest?: string; confirm?: string };
 }) {
   const user = await requireUser();
   if (!isPlatformAdmin(user.email)) notFound();
@@ -174,6 +174,11 @@ export default async function AdminPage({
           {mailTest.ok
             ? "SMTP check: the message was accepted by the server."
             : `SMTP check failed: ${mailTest.error ?? "unknown error"}`}
+        </div>
+      )}
+      {searchParams.confirm === "failed" && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          That password did not match, so the money action was not performed.
         </div>
       )}
       {searchParams.mail && (
@@ -457,6 +462,14 @@ export default async function AdminPage({
                                 name="companyId"
                                 value={company.id}
                               />
+                              <input
+                                type="password"
+                                name="confirmPassword"
+                                placeholder="Your password"
+                                aria-label="Confirm your password"
+                                autoComplete="current-password"
+                                required
+                              />
                               <ConfirmButton
                                 className="link-button"
                                 message={
@@ -520,6 +533,14 @@ export default async function AdminPage({
                           max={10000}
                           placeholder="Minutes"
                           aria-label="Minutes to credit"
+                        />
+                        <input
+                          type="password"
+                          name="confirmPassword"
+                          placeholder="Your password"
+                          aria-label="Confirm your password"
+                          autoComplete="current-password"
+                          required
                         />
                         <button className="link-button" type="submit">
                           Add credit

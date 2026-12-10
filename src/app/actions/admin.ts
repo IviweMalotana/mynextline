@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
+import { verifyPassword } from "@/lib/auth";
 import { isPlatformAdmin } from "@/lib/platform";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { addMinutes } from "@/lib/meter";
@@ -25,6 +26,23 @@ async function audit(
   await db.adminAudit.create({
     data: { actorEmail, action, companyId, detail },
   });
+}
+
+/** Money-moving actions need the admin's password again, not just a session. */
+async function confirmWithPassword(
+  actorId: string,
+  formData: FormData
+): Promise<boolean> {
+  const password = String(formData.get("confirmPassword") ?? "");
+  if (!password) return false;
+
+  const user = await db.user.findUnique({
+    where: { id: actorId },
+    select: { passwordHash: true },
+  });
+  if (!user?.passwordHash) return false;
+
+  return verifyPassword(password, user.passwordHash);
 }
 
 export async function updateCompanyPlan(formData: FormData): Promise<void> {
@@ -80,6 +98,10 @@ export async function grantCompanyMinutes(formData: FormData): Promise<void> {
   const amount = Math.min(10_000, Math.max(0, Math.round(minutes)));
   if (amount === 0) return;
 
+  if (!(await confirmWithPassword(actor.id, formData))) {
+    redirect("/admin?confirm=failed");
+  }
+
   await addMinutes(companyId, amount, "grant", {
     note: "Support credit from the owner portal",
   });
@@ -121,6 +143,10 @@ export async function refundCompanyPayment(formData: FormData): Promise<void> {
   const actor = await requireAdmin();
   const companyId = String(formData.get("companyId") ?? "");
   if (!companyId) return;
+
+  if (!(await confirmWithPassword(actor.id, formData))) {
+    redirect("/admin?confirm=failed");
+  }
 
   const payment = await db.payment.findFirst({
     where: { companyId, status: "success" },

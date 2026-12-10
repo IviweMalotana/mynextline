@@ -330,3 +330,15 @@ footer {
 .link:hover {
   color: var(--text);
 }
+
+.consent {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px 8px;
+  font-size: 11px;
+  color: #6b7280;
+  line-height: 1.35;
+}
+.consent input { margin: 0; }
+

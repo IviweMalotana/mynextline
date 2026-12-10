@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: file:./ci.db
-      AUTH_SECRET: ci-secret-ci-secret-ci-secret
+      AUTH_SECRET: ci-secret-ci-secret-ci-secret-ci-secret
       APP_URL: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
@@ -33,5 +33,9 @@ jobs:
       - run: npm run test:billing
 
       - run: npm run eval:coach
+
+      # Report production advisories. Remove `|| true` once the Next 16 upgrade
+      # lands; the current 14.x line has no patched release for GHSA-955p-x3mx-jcvp.
+      - run: npm audit --omit=dev --audit-level=high || true
 
       - run: npm run build

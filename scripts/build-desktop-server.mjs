@@ -62,6 +62,19 @@ fs.rmSync(desktopServer, { recursive: true, force: true });
 fs.mkdirSync(desktopServer, { recursive: true });
 fs.cpSync(standalone, desktopServer, { recursive: true });
 
+// Next's standalone server defaults to 0.0.0.0. This bundle only ever runs on
+// the user's machine, so pin it to loopback even if it is started by hand.
+const serverEntry = path.join(desktopServer, "server.js");
+const serverSource = fs.readFileSync(serverEntry, "utf8");
+const pinned = serverSource.replace(
+  /process\.env\.HOSTNAME\s*\|\|\s*(['"])0\.0\.0\.0\1/,
+  "process.env.HOSTNAME || '127.0.0.1'"
+);
+if (pinned === serverSource) {
+  throw new Error("Could not pin the desktop server to 127.0.0.1.");
+}
+fs.writeFileSync(serverEntry, pinned);
+
 const staticDir = path.join(root, ".next", "static");
 if (fs.existsSync(staticDir)) {
   fs.cpSync(staticDir, path.join(desktopServer, ".next", "static"), {

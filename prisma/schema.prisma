@@ -89,6 +89,13 @@ model PaymentEvent {
   @@index([product, createdAt])
 }
 
+/// One row per accepted console SSO ticket, so a captured ticket cannot be
+/// replayed inside its 120-second window.
+model SsoRedemption {
+  key       String   @id
+  createdAt DateTime @default(now())
+}
+
 /// Manual actions taken from the owner console, so money movements have a trail.
 model AdminAudit {
   id         String   @id @default(cuid())
@@ -124,6 +131,8 @@ model User {
   passwordHash String?
   failures     Int       @default(0)
   lockedUntil  DateTime?
+  // Bumped to revoke every existing session and extension token for this user.
+  sessionVersion Int     @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 

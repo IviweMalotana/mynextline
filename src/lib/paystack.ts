@@ -158,10 +158,16 @@ export async function verifyTransaction(
 
   const metadata =
     typeof data.metadata === "string"
-      ? (JSON.parse(data.metadata || "{}") as {
-          companyId?: string;
-          topupMinutes?: number;
-        })
+      ? (() => {
+          try {
+            return JSON.parse(data.metadata || "{}") as {
+              companyId?: string;
+              topupMinutes?: number;
+            };
+          } catch {
+            return {} as { companyId?: string; topupMinutes?: number };
+          }
+        })()
       : data.metadata ?? {};
 
   return {

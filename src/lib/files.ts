@@ -5,6 +5,13 @@ export interface ParsedFile {
 
 const TEXT_EXTENSIONS = [".txt", ".md", ".markdown", ".csv", ".json", ".html", ".htm"];
 
+// A 12 MB file should never expand into an unbounded prompt or database row.
+const MAX_TEXT_CHARS = 1_000_000;
+
+function clip(text: string): string {
+  return text.length > MAX_TEXT_CHARS ? text.slice(0, MAX_TEXT_CHARS) : text;
+}
+
 function extension(name: string): string {
   const i = name.lastIndexOf(".");
   return i === -1 ? "" : name.slice(i).toLowerCase();
@@ -34,24 +41,24 @@ export async function extractText(file: File): Promise<ParsedFile> {
       default: (data: Buffer) => Promise<{ text: string }>;
     };
     const parsed = await mod.default(buf);
-    return { text: parsed.text ?? "", mime: "application/pdf" };
+    return { text: clip(parsed.text ?? ""), mime: "application/pdf" };
   }
 
   if (ext === ".docx") {
     const mammoth = await import("mammoth");
     const result = await mammoth.extractRawText({ buffer: buf });
     return {
-      text: result.value ?? "",
+      text: clip(result.value ?? ""),
       mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     };
   }
 
   if (ext === ".html" || ext === ".htm" || file.type === "text/html") {
-    return { text: stripHtml(buf.toString("utf8")), mime: "text/html" };
+    return { text: clip(stripHtml(buf.toString("utf8"))), mime: "text/html" };
   }
 
   if (TEXT_EXTENSIONS.includes(ext) || file.type.startsWith("text/")) {
-    return { text: buf.toString("utf8"), mime: file.type || "text/plain" };
+    return { text: clip(buf.toString("utf8")), mime: file.type || "text/plain" };
   }
 
   throw new Error(

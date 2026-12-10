@@ -4,6 +4,7 @@ const startButton = document.getElementById("start");
 const stopButton = document.getElementById("stop");
 const openAppButton = document.getElementById("openApp");
 const settingsButton = document.getElementById("settings");
+const consentBox = document.getElementById("consent");
 const statusElement = document.getElementById("status");
 const statusText = document.getElementById("statusText");
 const timer = document.getElementById("timer");
@@ -67,7 +68,7 @@ function setBusy(value) {
 
 function renderControls() {
   startButton.disabled =
-    busy || state.running || (Boolean(appUrl) && !hostAllowed);
+    busy || state.running || (Boolean(appUrl) && !hostAllowed) || !consentBox.checked;
   stopButton.disabled = busy || !state.running;
 }
 
@@ -305,6 +306,10 @@ function handleStartError(result) {
 
 async function start() {
   if (busy || state.running) return;
+  if (!consentBox.checked) {
+    showNotice("Confirm you have permission to record this call.", null, null);
+    return;
+  }
 
   setBusy(true);
   hideNotice();
@@ -463,6 +468,16 @@ async function openAppPath(path) {
 function openSettings() {
   chrome.runtime.openOptionsPage();
 }
+
+consentBox.addEventListener("change", () => {
+  chrome.storage.local.set({ consent: consentBox.checked });
+  renderControls();
+});
+
+chrome.storage.local.get({ consent: false }, (value) => {
+  consentBox.checked = Boolean(value.consent);
+  renderControls();
+});
 
 startButton.addEventListener("click", () => void start());
 stopButton.addEventListener("click", () => void stop());

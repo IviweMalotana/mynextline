@@ -43,6 +43,7 @@ export function CoachRoom({
   const [listening, setListening] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [ending, setEnding] = useState(false);
+  const [consent, setConsent] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [interim, setInterim] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
@@ -314,11 +315,19 @@ export function CoachRoom({
             </button>
           ) : (
             <>
+              <label className="consent">
+                <input
+                  type="checkbox"
+                  checked={consent}
+                  onChange={(event) => setConsent(event.target.checked)}
+                />
+                I have permission to record this call
+              </label>
               <button
                 className="btn"
                 type="button"
                 onClick={start}
-                disabled={connecting || ending}
+                disabled={connecting || ending || !consent}
               >
                 {connecting ? "Connecting…" : "Start mic"}
               </button>

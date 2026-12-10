@@ -9,6 +9,22 @@ import { planFor } from "@/lib/plans";
 export type DocumentState = { error?: string; ok?: boolean } | undefined;
 
 const MAX_BYTES = 12 * 1024 * 1024;
+const MAX_CHUNKS = 2000;
+
+// A per-workspace upload budget, so a script cannot fill the database or burn
+// parser CPU. Ten uploads an hour is generous for a human.
+const uploadLog = new Map<string, number[]>();
+
+function allowUpload(companyId: string): boolean {
+  const now = Date.now();
+  const recent = (uploadLog.get(companyId) ?? []).filter(
+    (t) => now - t < 60 * 60 * 1000
+  );
+  if (recent.length >= 10) return false;
+  recent.push(now);
+  uploadLog.set(companyId, recent);
+  return true;
+}
 
 export async function uploadDocument(
   _prev: DocumentState,
@@ -22,6 +38,9 @@ export async function uploadDocument(
   }
   if (file.size > MAX_BYTES) {
     return { error: "That file is over 12 MB. Split it or upload the relevant section." };
+  }
+  if (!allowUpload(user.companyId)) {
+    return { error: "Too many uploads this hour. Try again later." };
   }
 
   const [company, existing] = await Promise.all([
@@ -42,7 +61,7 @@ export async function uploadDocument(
       return { error: "I could not read any text from that file. If it is a scan, export a text PDF or paste the text into a .txt file." };
     }
 
-    const chunks = chunkText(text);
+    const chunks = chunkText(text).slice(0, MAX_CHUNKS);
     await db.document.create({
       data: {
         companyId: user.companyId,
