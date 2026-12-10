@@ -24,4 +24,9 @@ RUN bash scripts/db-provider.sh postgresql \
 ENV NODE_ENV=production
 EXPOSE 3000
 
+# Run as an unprivileged user; the build stays as root.
+RUN groupadd --system app && useradd --system --gid app --home /app app \
+ && chown -R app:app /app
+USER app
+
 CMD ["sh", "scripts/start.sh"]

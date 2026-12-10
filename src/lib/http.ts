@@ -1,8 +1,16 @@
 import { env } from "./env";
 
-// Chrome extension IDs are 32 characters from a-p. Unpacked extensions use the
-// same shape, so this works for both development and the Web Store build.
-const EXTENSION_ORIGIN = /^chrome-extension:\/\/[a-p]{32}$/;
+/**
+ * Only the published Sales Assist extension may call the API from a
+ * chrome-extension:// origin. IDs are configured per environment: an arbitrary
+ * extension must never be able to read a user's transcripts.
+ */
+function extensionOrigins(): Set<string> {
+  const ids = env.EXTENSION_IDS.split(",")
+    .map((id) => id.trim())
+    .filter((id) => /^[a-p]{32}$/.test(id));
+  return new Set(ids.map((id) => `chrome-extension://${id}`));
+}
 
 function appOrigin(): string | null {
   try {
@@ -13,15 +21,15 @@ function appOrigin(): string | null {
 }
 
 /**
- * CORS for the Chrome extension's API calls. The extension uses a bearer JWT
- * rather than a cross-site cookie, so credentials are not strictly required;
- * the header is kept for callers that still send the web session cookie.
+ * CORS for the allowlisted extension origin. The extension mints a short-lived
+ * bearer token with its cookie, then calls the API with that token, so
+ * credentials are only needed on the token endpoint.
  */
 export function corsHeaders(req: Request): Record<string, string> {
   const origin = req.headers.get("origin");
-  if (!origin) return {};
+  if (!origin || origin === "null") return {};
 
-  const allowed = origin === appOrigin() || EXTENSION_ORIGIN.test(origin);
+  const allowed = origin === appOrigin() || extensionOrigins().has(origin);
   if (!allowed) return {};
 
   return {
@@ -29,6 +37,7 @@ export function corsHeaders(req: Request): Record<string, string> {
     "access-control-allow-credentials": "true",
     "access-control-allow-headers": "authorization, content-type",
     "access-control-allow-methods": "POST, OPTIONS",
+    "access-control-max-age": "600",
     vary: "Origin",
   };
 }

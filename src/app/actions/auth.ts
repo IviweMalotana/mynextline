@@ -7,6 +7,8 @@ import {
   createSession,
   destroySession,
   hashPassword,
+  readSession,
+  revokeSessions,
   verifyPassword,
 } from "@/lib/auth";
 import { DEMO, seedDemoWorkspace } from "@/lib/demo";
@@ -178,6 +180,10 @@ export async function enterDemo(): Promise<void> {
 }
 
 export async function logout(): Promise<void> {
-  destroySession();
+  // Bump the session version so extension tokens and other devices stop working,
+  // not just the cookie on this browser.
+  const session = await readSession();
+  if (session) await revokeSessions(session.userId);
+  else destroySession();
   redirect("/login");
 }

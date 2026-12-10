@@ -1,6 +1,6 @@
 export const env = {
   APP_URL: process.env.APP_URL ?? "http://localhost:3001",
-  AUTH_SECRET: process.env.AUTH_SECRET ?? "dev-insecure-secret-change-me",
+  AUTH_SECRET: process.env.AUTH_SECRET ?? "",
 
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY ?? "",
   ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-4-5",
@@ -31,6 +31,10 @@ export const env = {
 
   // Comma-separated emails that can open the owner portal.
   PLATFORM_ADMIN_EMAILS: process.env.PLATFORM_ADMIN_EMAILS ?? "",
+
+  // Comma-separated Chrome extension IDs allowed to call the API (CORS).
+  // Leave empty to refuse every extension origin.
+  EXTENSION_IDS: process.env.EXTENSION_IDS ?? "",
 
   // Outbound email (transactional only). Gmail works with an app password.
   SMTP_HOST: process.env.SMTP_HOST ?? "smtp.gmail.com",

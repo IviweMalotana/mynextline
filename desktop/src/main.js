@@ -128,14 +128,18 @@ function ensureServerLog() {
 
 function encryptSecret(value) {
   if (!value) return "";
-  try {
-    if (safeStorage.isEncryptionAvailable()) {
-      return `enc:${safeStorage.encryptString(value).toString("base64")}`;
-    }
-  } catch {
-    /* fall back to plain storage */
+  if (!safeStorage.isEncryptionAvailable()) {
+    throw new Error(
+      "Windows secure storage (DPAPI) is unavailable, so API keys cannot be saved safely. Unlock the user profile or run as the signed-in user."
+    );
   }
-  return `plain:${value}`;
+  try {
+    return `enc:${safeStorage.encryptString(value).toString("base64")}`;
+  } catch {
+    throw new Error(
+      "Windows secure storage refused to encrypt the API keys, so they were not saved."
+    );
+  }
 }
 
 function decryptSecret(value) {

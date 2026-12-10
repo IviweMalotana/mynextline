@@ -1,7 +1,6 @@
 "use strict";
 
 const DEFAULT_APP_URL = "";
-const SESSION_COOKIE = "sales_assist_session";
 
 let creatingOffscreen = null;
 
@@ -100,13 +99,35 @@ async function sendToOffscreen(message, attempts = 20) {
   throw lastError || new Error("The audio worker did not respond.");
 }
 
+// The extension trades its cookie session for a short-lived bearer token. The
+// web session JWT is never used as an API token.
+const SESSION_COOKIE = "sales_assist_session";
+let cachedToken = "";
+let cachedUntil = 0;
+
 async function getSessionToken(appUrl) {
+  if (cachedToken && Date.now() < cachedUntil - 60_000) return cachedToken;
+
   try {
+    // The session cookie is SameSite=Lax, so it is not sent on a cross-site
+    // fetch. Read it with the cookies permission and exchange it for a token.
     const cookie = await chrome.cookies.get({
       url: appUrl,
       name: SESSION_COOKIE,
     });
-    return cookie?.value || "";
+    if (!cookie?.value) return "";
+
+    const res = await fetch(`${appUrl}/api/extension/token`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${cookie.value}` },
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) return "";
+    const data = await res.json().catch(() => null);
+    if (!data || typeof data.token !== "string") return "";
+    cachedToken = data.token;
+    cachedUntil = Date.now() + (Number(data.expiresIn) || 7200) * 1000;
+    return cachedToken;
   } catch {
     return "";
   }

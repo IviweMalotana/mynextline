@@ -14,6 +14,34 @@ export async function OPTIONS(req: Request) {
   return preflight(req);
 }
 
+// Typed turns cost model tokens even though they do not stream audio, so they
+// get their own budget: one every 1.5s, at most 20 a minute per workspace.
+const turnLog = new Map<string, number[]>();
+
+function checkTurnBudget(companyId: string): { ok: boolean; retryAfter: number } {
+  const now = Date.now();
+  const windowMs = 60_000;
+  const maxTurns = 20;
+  const minGapMs = 1500;
+
+  const recent = (turnLog.get(companyId) ?? []).filter((t) => now - t < windowMs);
+  const last = recent[recent.length - 1] ?? 0;
+
+  if (now - last < minGapMs) {
+    return { ok: false, retryAfter: Math.ceil((minGapMs - (now - last)) / 1000) };
+  }
+  if (recent.length >= maxTurns) {
+    return {
+      ok: false,
+      retryAfter: Math.ceil((windowMs - (now - recent[0])) / 1000),
+    };
+  }
+
+  recent.push(now);
+  turnLog.set(companyId, recent);
+  return { ok: true, retryAfter: 0 };
+}
+
 /**
  * One final transcript segment in, one coaching cue out.
  *
@@ -28,11 +56,22 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: cors });
   }
 
+  const budget = checkTurnBudget(user.companyId);
+  if (!budget.ok) {
+    return NextResponse.json(
+      { error: "Too many coaching turns. Slow down." },
+      {
+        status: 429,
+        headers: { ...cors, "retry-after": String(budget.retryAfter) },
+      }
+    );
+  }
+
   const body = (await req.json().catch(() => null)) as
     | { sessionId?: string; text?: string }
     | null;
   const sessionId = body?.sessionId;
-  const text = body?.text?.replace(/\s+/g, " ").trim();
+  const text = body?.text?.replace(/\s+/g, " ").trim().slice(0, 2000);
   if (!sessionId || !text) {
     return NextResponse.json(
       { error: "sessionId and text are required" },
@@ -46,6 +85,12 @@ export async function POST(req: Request) {
   if (!session) {
     return NextResponse.json({ error: "not found" }, { status: 404, headers: cors });
   }
+  if (session.mode !== "coach") {
+    return NextResponse.json(
+      { error: "This session is not a coaching call." },
+      { status: 409, headers: cors }
+    );
+  }
   if (session.endedAt) {
     return NextResponse.json(
       { error: "This call has ended." },
@@ -54,7 +99,7 @@ export async function POST(req: Request) {
   }
 
   await db.message.create({
-    data: { sessionId, role: "client", content: text.slice(0, 4000) },
+    data: { sessionId, role: "client", content: text },
   });
 
   const [history, playbook] = await Promise.all([

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { sendManageEmail, verifyWebhook } from "@/lib/paystack";
 import { planForPaystackCode } from "@/lib/plans";
+import { TOP_UPS } from "@/lib/plans";
 import { creditTopUp } from "@/lib/topup";
 
 export const dynamic = "force-dynamic";
@@ -139,6 +140,21 @@ export async function POST(req: Request) {
   // A minute pack: credit once, whichever of the callback or webhook arrives
   // first. creditTopUp is idempotent on the reference.
   if (metadata.topupMinutes && reference && companyId) {
+    const pack = TOP_UPS.find((item) => item.minutes === metadata.topupMinutes);
+    if (!pack || pack.price * 100 !== data.amount) {
+      await db.paymentEvent.upsert({
+        where: { key: dedupeKey },
+        create: {
+          key: dedupeKey,
+          ...record,
+          status: "failed",
+          note: "Top-up amount does not match the pack price",
+        },
+        update: { status: "failed", note: "Top-up amount does not match the pack price" },
+      });
+      return NextResponse.json({ ok: true, mismatch: true });
+    }
+
     await creditTopUp({
       companyId: companyId,
       reference,
@@ -154,6 +170,25 @@ export async function POST(req: Request) {
     });
 
     return NextResponse.json({ ok: true, topup: true });
+  }
+
+  if (
+    eventName === "charge.success" &&
+    mapped &&
+    typeof data.amount === "number" &&
+    data.amount !== mapped.plan.price * 100
+  ) {
+    await db.paymentEvent.upsert({
+      where: { key: dedupeKey },
+      create: {
+        key: dedupeKey,
+        ...record,
+        status: "failed",
+        note: "Amount does not match the plan price",
+      },
+      update: { status: "failed", note: "Amount does not match the plan price" },
+    });
+    return NextResponse.json({ ok: true, mismatch: true });
   }
 
   try {

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { verifyTransaction } from "@/lib/paystack";
-import { planForPaystackCode } from "@/lib/plans";
+import { TOP_UPS, planForPaystackCode } from "@/lib/plans";
 import { creditTopUp } from "@/lib/topup";
 import { env } from "@/lib/env";
 
@@ -37,6 +37,17 @@ export async function GET(req: Request) {
 
   // A minute pack is a one-off charge: credit the wallet once, then stop.
   if (verified.topupMinutes && verified.topupMinutes > 0) {
+    const pack = TOP_UPS.find((item) => item.minutes === verified.topupMinutes);
+    if (!pack || pack.price * 100 !== verified.amount) {
+      console.error(
+        "[billing] top-up amount mismatch",
+        verified.reference,
+        verified.amount,
+        pack?.price
+      );
+      return back("topupFailed=1");
+    }
+
     await creditTopUp({
       companyId: company.id,
       reference: verified.reference,
@@ -48,6 +59,18 @@ export async function GET(req: Request) {
   }
 
   const mapped = planForPaystackCode(verified.planCode);
+
+  // The plan is only granted when the amount matches the published price. A
+  // misconfigured plan code must not silently sell a cheaper plan.
+  if (mapped && mapped.plan.price * 100 !== verified.amount) {
+    console.error(
+      "[billing] plan amount mismatch",
+      verified.reference,
+      verified.amount,
+      mapped.plan.price * 100
+    );
+    return back("failed=1");
+  }
 
   await db.company.update({
     where: { id: company.id },

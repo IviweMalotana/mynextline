@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { redirect } from "next/navigation";
+import { createHash } from "node:crypto";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { createSession } from "@/lib/auth";
@@ -42,6 +43,15 @@ export async function GET(request: Request) {
   });
   if (!ticket) {
     return NextResponse.json({ error: "invalid or expired ticket" }, { status: 401 });
+  }
+
+  // A ticket is single-use. Store a hash so a captured URL cannot be replayed.
+  const rawTicket = url.searchParams.get("ticket") ?? "";
+  const redemptionKey = createHash("sha256").update(rawTicket).digest("hex");
+  try {
+    await db.ssoRedemption.create({ data: { key: redemptionKey } });
+  } catch {
+    return NextResponse.json({ error: "ticket already used" }, { status: 401 });
   }
 
   const company = await ownerCompany();

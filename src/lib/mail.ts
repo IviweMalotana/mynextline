@@ -26,6 +26,11 @@ export interface MailInput {
   text: string;
 }
 
+/** Strip CR/LF so a value can never inject another header. */
+function header(value: string): string {
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
 /** Send one transactional email. Returns false when email is not configured. */
 export async function sendMail(input: MailInput): Promise<boolean> {
   const result = await sendMailWithError(input);
@@ -52,11 +57,11 @@ export async function sendMailWithError(input: MailInput): Promise<MailResult> {
           "content-type": "application/json",
         },
         body: JSON.stringify({
-          from,
-          to: [input.to],
-          subject: input.subject,
+          from: header(from),
+          to: [header(input.to)],
+          subject: header(input.subject),
           text: `${input.text}\n\n— ${legal.product}`,
-          ...(env.MAIL_REPLY_TO ? { reply_to: [env.MAIL_REPLY_TO] } : {}),
+          ...(env.MAIL_REPLY_TO ? { reply_to: [header(env.MAIL_REPLY_TO)] } : {}),
         }),
         cache: "no-store",
         signal: AbortSignal.timeout(10_000),
@@ -79,10 +84,10 @@ export async function sendMailWithError(input: MailInput): Promise<MailResult> {
 
   try {
     await getTransport().sendMail({
-      from,
-      to: input.to,
-      subject: input.subject,
-      ...(env.MAIL_REPLY_TO ? { replyTo: env.MAIL_REPLY_TO } : {}),
+      from: header(from),
+      to: header(input.to),
+      subject: header(input.subject),
+      ...(env.MAIL_REPLY_TO ? { replyTo: header(env.MAIL_REPLY_TO) } : {}),
       text: `${input.text}\n\n— ${legal.product}`,
     });
     return { ok: true };
