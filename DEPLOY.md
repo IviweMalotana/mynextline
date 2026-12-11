@@ -7,7 +7,7 @@ background worker and no Chromium, so either of these shapes works.
 
 1. Push this repo to GitHub.
 2. In Vercel, **Add New â†’ Project â†’ Import Git Repository** and pick
-   `sales-assist`.
+   `mynextline`.
 3. Framework preset: **Next.js**. Leave the build command alone; `vercel.json`
    switches Prisma to Postgres, generates the client, applies the schema and
    builds.
