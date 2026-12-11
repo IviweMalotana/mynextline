@@ -9,6 +9,10 @@ export const metadata = {
 
 const VERSION = "0.1.0";
 
+// DOWNLOAD_URL can change without a code change, so read it per request rather
+// than baking it into a static page at build time.
+export const dynamic = "force-dynamic";
+
 export default function DownloadPage() {
   const downloadUrl = env.DOWNLOAD_URL;
 
