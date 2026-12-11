@@ -1336,6 +1336,8 @@ a { color: inherit; }
 .demo-video {
   display: block;
   width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
   max-width: 980px;
   margin: 30px auto 0;
   border-radius: 22px;
