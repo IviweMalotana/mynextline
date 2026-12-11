@@ -46,7 +46,7 @@ export default async function AdminPage({
     searchParams.mailtest === "1"
       ? await sendMailWithError({
           to: user.email,
-          subject: "Sales Assist SMTP check",
+          subject: "NextLine SMTP check",
           text: "Diagnostic send from /admin?mailtest=1.",
         })
       : null;
@@ -224,7 +224,7 @@ export default async function AdminPage({
             {paymentTotals.map((row) => (
               <div key={row.product} className="product-total">
                 <span className={`product-tag ${row.product}`}>
-                  {row.product === "sales" ? "Sales Assist" : "Baton"}
+                  {row.product === "sales" ? "NextLine" : "Baton"}
                 </span>
                 <strong>{zar((row._sum.amount ?? 0) / 100)}</strong>
                 <span className="small muted">{row._count._all} events</span>
@@ -257,7 +257,7 @@ export default async function AdminPage({
                       </td>
                       <td>
                         <span className={`product-tag ${event.product}`}>
-                          {event.product === "sales" ? "Sales Assist" : "Baton"}
+                          {event.product === "sales" ? "NextLine" : "Baton"}
                         </span>
                       </td>
                       <td className="small">{event.event}</td>

@@ -48,7 +48,7 @@ function metadataOf(metadata: unknown): {
 
 /**
  * Paystack sends every event for the shared account to Baton, which owns the
- * webhook and mirrors each verified event here. Sales Assist handles its own
+ * webhook and mirrors each verified event here. NextLine handles its own
  * plans and charges, and records everything else as Baton's for attribution.
  *
  * It must never forward back to Baton: that would loop, and Baton has already

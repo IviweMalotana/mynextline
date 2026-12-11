@@ -2,7 +2,7 @@
 <html lang="en-GB">
   <head>
     <meta charset="utf-8" />
-    <title>Sales Assist demo</title>
+    <title>NextLine demo</title>
     <link rel="stylesheet" href="../src/app/globals.css" />
     <style>
       /* The stage is laid out at 1600x900 and captured at 1.2x, so the video is
@@ -119,8 +119,8 @@
       <div id="app" class="app-shell">
         <aside class="sidebar">
           <div class="sidebar-logo">
-            <span class="brand"><span class="brand-dot"></span> Sales Assist</span>
-            <div class="sidebar-meter-sub" style="margin-top: 6px">Northwind Studio</div>
+            <span class="brand"><span class="brand-dot"></span> NextLine</span>
+            <div class="sidebar-meter-sub" style="margin-top: 6px">Kestrel Risk</div>
           </div>
           <nav class="sidebar-section">
             <div class="sidebar-label">Coaching</div>
@@ -146,10 +146,10 @@
           </div>
           <div class="sidebar-foot">
             <div class="sidebar-user">
-              <span class="avatar">AL</span>
+              <span class="avatar">NA</span>
               <span class="user-meta">
-                <span class="user-name">Ada Lovelace</span>
-                <span class="user-email">ada@northwind.test</span>
+                <span class="user-name">Nia Adams</span>
+                <span class="user-email">nia@kestrelrisk.co.za</span>
               </span>
             </div>
           </div>
@@ -166,7 +166,7 @@
                     <span class="coach-timer" id="timer">00:00</span>
                     <span class="muted small" id="left">42 min left</span>
                   </div>
-                  <h1>Discovery call &middot; Acme Logistics</h1>
+                  <h1>Renewal review &middot; Meridian Cover</h1>
                 </div>
                 <div class="coach-actions">
                   <button class="btn" id="endBtn" style="background: var(--ink); border-color: var(--ink); color: #fff">
@@ -200,7 +200,7 @@
 
       <div id="toast" style="opacity: 0">
         <span>&#10003;</span>
-        <span><strong>Transcript saved</strong><br /><span style="opacity: .7; font-size: 12.5px">acme-discovery-call.md</span></span>
+        <span><strong>Transcript saved</strong><br /><span style="opacity: .7; font-size: 12.5px">meridian-renewal.md</span></span>
       </div>
 
       <div id="values" style="display: none">
@@ -229,7 +229,7 @@
             </svg>
           </div>
           <h1>Your next line,<br />before they finish<br />the sentence.</h1>
-          <p>Sales Assist listens to the call, finds the answer in your files, and shows you what to say next.</p>
+          <p>NextLine listens to the call, finds the answer in your files, and shows you what to say next.</p>
         </div>
       </div>
 
@@ -295,12 +295,12 @@
       };
 
       var lines = [
-        { who: "Client", cls: "client", text: "Honestly, the price feels steep next to what we're paying now.", start: T.client1, dur: 3.6 },
+        { who: "Client", cls: "client", text: "Honestly, the premium feels steep next to what we're paying now.", start: T.client1, dur: 3.6 },
         { who: "You", cls: "you", text: "That's fair. What are you comparing us to?", start: T.you1, dur: 2.0 },
-        { who: "Client", cls: "client", text: "Mostly the incumbent. They're about fifteen percent cheaper.", start: T.client2, dur: 3.4 },
-        { who: "You", cls: "you", text: "Fifteen percent. What is the incumbent not doing for you?", start: T.you2, dur: 2.2 },
-        { who: "Client", cls: "client", text: "Hmm " + DASH + " their onboarding took six weeks, actually.", start: T.client3, dur: 2.8 },
-        { who: "You", cls: "you", text: "Then let's price the six weeks. Can we start a two-week trial?", start: T.you3, dur: 2.2 },
+        { who: "Client", cls: "client", text: "Mostly our current broker. They're about fifteen percent cheaper.", start: T.client2, dur: 3.4 },
+        { who: "You", cls: "you", text: "Fifteen percent. What is the broker not doing for you?", start: T.you2, dur: 2.2 },
+        { who: "Client", cls: "client", text: "Hmm " + DASH + " our last claim took nine weeks to settle, actually.", start: T.client3, dur: 2.8 },
+        { who: "You", cls: "you", text: "Then let's price the nine weeks. Can we start a two-week trial?", start: T.you3, dur: 2.2 },
         { who: "Client", cls: "client", text: "Okay. Send the trial details.", start: T.client4, dur: 1.8 },
       ];
 
@@ -310,24 +310,24 @@
           kind: "objection",
           label: "Price",
           say: "That's fair " + DASH + " what are you comparing us to?",
-          why: "Name the objection before you defend the number.",
+          why: "Name the objection before you defend the premium.",
           evidence: "Objection notes.pdf",
         },
         {
           at: T.cue2,
           kind: "objection",
           label: "Incumbent",
-          say: "Fifteen percent against six weeks of onboarding. What is that delay costing you?",
-          why: "Move the comparison from price to cost of delay.",
-          evidence: "Pricing 2026.pdf \u00b7 page 2",
+          say: "Fifteen percent cheaper, nine weeks to settle. What is that delay costing you?",
+          why: "Move the comparison from premium to cost of delay.",
+          evidence: "Claims SLA 2026.pdf \u00b7 page 2",
         },
         {
           at: T.cue3,
           kind: "close",
           label: "Next step",
-          say: "Let's put a two-week trial next to those six weeks. Shall I send it today?",
+          say: "Let's put a two-week trial next to those nine weeks. Shall I send it today?",
           why: "Ask for a small, dated commitment.",
-          evidence: "Playbook \u00b7 discovery",
+          evidence: "Playbook \u00b7 renewals",
         },
       ];
 

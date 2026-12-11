@@ -28,7 +28,7 @@ export default async function CoachStartPage() {
         <div>
           <h1>Live coaching</h1>
           <p>
-            Start the call. Sales Assist listens, reads your files and playbook, and
+            Start the call. NextLine listens, reads your files and playbook, and
             puts the next line in front of you.
           </p>
         </div>

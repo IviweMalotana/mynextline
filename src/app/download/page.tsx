@@ -2,12 +2,12 @@ import Link from "next/link";
 import { env } from "@/lib/env";
 
 export const metadata = {
-  title: "Sales Assist for Windows · Sales Assist",
+  title: "NextLine for Windows · NextLine",
   description:
-    "Download the Sales Assist desktop app for Windows. Sign in with your account and get coached on live calls.",
+    "Download the NextLine desktop app for Windows. Sign in with your account and get coached on live calls.",
 };
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 
 // DOWNLOAD_URL can change without a code change, so read it per request rather
 // than baking it into a static page at build time.
@@ -20,9 +20,9 @@ export default function DownloadPage() {
     <div className="site">
       <section className="site-panel">
         <header className="site-nav">
-          <Link href="/" className="brand" aria-label="Sales Assist home">
+          <Link href="/" className="brand" aria-label="NextLine home">
             <span className="brand-dot" aria-hidden />
-            Sales Assist
+            NextLine
           </Link>
           <nav className="site-links" aria-label="Primary">
             <Link href="/#pricing">Pricing</Link>
@@ -37,10 +37,10 @@ export default function DownloadPage() {
           <div className="hero-mark" aria-hidden>
             ⌁
           </div>
-          <h1>Sales Assist for Windows.</h1>
+          <h1>NextLine for Windows.</h1>
           <p className="lede">
             The same live coach, in its own window so it stays out of your
-            browser tabs. Sign in with your Sales Assist account — there is
+            browser tabs. Sign in with your NextLine account — there is
             nothing else to install or configure.
           </p>
 
@@ -68,7 +68,7 @@ export default function DownloadPage() {
         <div className="trust" aria-label="Works with">
           <span>Windows 10/11</span>
           <span>Microphone access</span>
-          <span>Your Sales Assist account</span>
+          <span>Your NextLine account</span>
         </div>
       </section>
 
@@ -78,7 +78,7 @@ export default function DownloadPage() {
           <article className="feature">
             <h3>1. Run the installer</h3>
             <p>
-              Open <strong>SalesAssist-Setup-{VERSION}.exe</strong> and follow the
+              Open <strong>NextLine-Setup-{VERSION}.exe</strong> and follow the
               prompts. It installs for your Windows user, so it does not need
               administrator rights.
             </p>
@@ -93,7 +93,7 @@ export default function DownloadPage() {
           <article className="feature">
             <h3>3. Allow the microphone</h3>
             <p>
-              Windows asks once. Sales Assist only listens while a call is
+              Windows asks once. NextLine only listens while a call is
               running, and audio is never written to disk.
             </p>
           </article>

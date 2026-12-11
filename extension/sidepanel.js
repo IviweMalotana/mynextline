@@ -190,7 +190,7 @@ function hideNotice() {
 function renderNotice() {
   if (!appUrl) {
     showNotice(
-      "Set the Sales Assist URL in Settings, then sign in to the web app.",
+      "Set the NextLine URL in Settings, then sign in to the web app.",
       "Open settings",
       openSettings
     );
@@ -199,7 +199,7 @@ function renderNotice() {
 
   if (!hostAllowed) {
     showNotice(
-      "Allow Chrome to access your Sales Assist server in Settings.",
+      "Allow Chrome to access your NextLine server in Settings.",
       "Open settings",
       openSettings
     );
@@ -262,17 +262,17 @@ async function refresh() {
 
 function handleStartError(result) {
   if (result.error === "not_configured") {
-    showNotice("Set the Sales Assist URL first.", "Open settings", openSettings);
+    showNotice("Set the NextLine URL first.", "Open settings", openSettings);
   } else if (result.error === "no_permission") {
     showNotice(
-      "Allow Chrome to access your Sales Assist server in Settings.",
+      "Allow Chrome to access your NextLine server in Settings.",
       "Open settings",
       openSettings
     );
   } else if (result.error === "not_signed_in") {
     showNotice(
-      "Sign in to Sales Assist in a tab, then click Start again.",
-      "Open Sales Assist",
+      "Sign in to NextLine in a tab, then click Start again.",
+      "Open NextLine",
       openApp
     );
   } else if (result.error === "plan_limit") {
@@ -289,7 +289,7 @@ function handleStartError(result) {
     );
   } else if (result.error === "network") {
     showNotice(
-      "Could not reach Sales Assist. Check the server URL and connection.",
+      "Could not reach NextLine. Check the server URL and connection.",
       "Open settings",
       openSettings
     );
@@ -318,7 +318,7 @@ async function start() {
     appUrl = appUrl || (await getAppUrl());
     if (!appUrl) {
       showNotice(
-        "Set the Sales Assist URL in Settings first.",
+        "Set the NextLine URL in Settings first.",
         "Open settings",
         openSettings
       );
@@ -398,7 +398,7 @@ async function start() {
       try {
         if (new URL(tab.url).origin === new URL(appUrl).origin) {
           showNotice(
-            "Open the client call tab, not Sales Assist, then start coaching.",
+            "Open the client call tab, not NextLine, then start coaching.",
             null,
             null
           );

@@ -1,7 +1,7 @@
 import { env } from "./env";
 
 /**
- * Only the published Sales Assist extension may call the API from a
+ * Only the published NextLine extension may call the API from a
  * chrome-extension:// origin. IDs are configured per environment: an arbitrary
  * extension must never be able to read a user's transcripts.
  */

@@ -89,7 +89,7 @@ export default async function SettingsPage() {
           )}
           {!features.ai && (
             <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>
-              No model key is configured. Sales Assist still retrieves the best
+              No model key is configured. NextLine still retrieves the best
               passages and assembles an answer from them, but it will not write
               new prose.{" "}
               {localEdition ? (

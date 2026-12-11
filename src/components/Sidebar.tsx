@@ -41,7 +41,7 @@ export function Sidebar({
     <aside className="sidebar">
       <div className="sidebar-logo">
         <Link href="/app/coach" className="brand">
-          <span className="brand-mark" aria-hidden>⌁</span> Sales Assist
+          <span className="brand-mark" aria-hidden>⌁</span> NextLine
         </Link>
         <div style={{ marginTop: 6, color: "var(--faint)", fontSize: 11.5 }}>
           {companyName}

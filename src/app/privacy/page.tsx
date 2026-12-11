@@ -2,14 +2,14 @@ import Link from "next/link";
 import { legal } from "@/lib/legal";
 
 export const metadata = {
-  title: "Privacy policy · Sales Assist",
+  title: "Privacy policy · NextLine",
 };
 
 export default function PrivacyPage() {
   return (
     <main className="legal-page">
       <Link href="/" className="btn-link">
-        ← Back to Sales Assist
+        ← Back to NextLine
       </Link>
       <h1>Privacy policy</h1>
       <p className="legal-meta">
@@ -17,7 +17,7 @@ export default function PrivacyPage() {
       </p>
 
       <p>
-        This policy explains what Sales Assist collects, why, and who processes
+        This policy explains what NextLine collects, why, and who processes
         it. It is written for South Africa&rsquo;s Protection of Personal
         Information Act (POPIA) and, where it applies, the GDPR.
       </p>

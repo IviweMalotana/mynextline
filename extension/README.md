@@ -1,7 +1,7 @@
-# Sales Assist Coach (Chrome extension)
+# NextLine Coach (Chrome extension)
 
 Captures the audio of the active browser tab plus the rep's microphone, mixes
-them, streams the mix to Sales Assist, and shows live coaching cues in a Chrome
+them, streams the mix to NextLine, and shows live coaching cues in a Chrome
 side panel.
 
 This is for calls that run in a browser tab: Google Meet, Zoom web, Teams web,
@@ -11,20 +11,20 @@ audio outside Chrome.
 ## Requirements
 
 - Chrome 116 or newer (side panel and offscreen document APIs).
-- A deployed Sales Assist server over HTTPS, or `http://localhost:3000` for local
+- A deployed NextLine server over HTTPS, or `http://localhost:3000` for local
   development.
 - `DEEPGRAM_API_KEY` configured on the server. Without it, the extension has no
   live transcript to coach from.
 - A server host that allows long-lived streaming requests (Railway, Fly, Render
   or the Docker image). Vercel's 60-second function limit will cut a real call.
-- A Sales Assist account signed in to the same browser profile.
+- A NextLine account signed in to the same browser profile.
 
 ## Load it
 
 1. Open `chrome://extensions`.
 2. Enable **Developer mode**.
 3. Choose **Load unpacked** and select this `extension/` folder.
-4. The options page opens on install. Enter the Sales Assist URL, click
+4. The options page opens on install. Enter the NextLine URL, click
    **Open app** and sign in.
 5. Open the client call tab (Meet/Zoom web/Teams web), click the toolbar icon.
    The side panel opens and prepares tab capture.
@@ -49,7 +49,7 @@ icon again and press Start; the permission is now cached for subsequent calls.
   not focused.
 - `sidePanel` - the coaching UI.
 - `cookies` + optional host permission - read the existing
-  `sales_assist_session` cookie and call the Sales Assist API with its JWT. The
+  `nextline_session` cookie and call the NextLine API with its JWT. The
   cookie itself is never displayed in the UI.
 - `storage` - the server URL and live cue/transcript state.
 

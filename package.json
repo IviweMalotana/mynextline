@@ -1,8 +1,8 @@
 {
-  "name": "sales-assist",
-  "version": "0.1.0",
+  "name": "nextline",
+  "version": "0.2.0",
   "private": true,
-  "description": "Sales Assist - upload company files, ask customer questions, get grounded answers with citations.",
+  "description": "NextLine - upload company files, ask customer questions, get grounded answers with citations.",
   "engines": {
     "node": ">=20.9"
   },

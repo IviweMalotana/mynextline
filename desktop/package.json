@@ -1,9 +1,9 @@
 {
-  "name": "sales-assist-desktop",
-  "version": "0.1.0",
+  "name": "nextline-desktop",
+  "version": "0.2.0",
   "private": true,
-  "description": "Windows desktop shell for Sales Assist",
-  "author": "Sales Assist",
+  "description": "Windows desktop shell for NextLine",
+  "author": "NextLine",
   "license": "UNLICENSED",
   "main": "src/main.js",
   "engines": {
@@ -21,9 +21,9 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "com.salesassist.desktop",
-    "productName": "Sales Assist",
-    "copyright": "Copyright © Sales Assist",
+    "appId": "com.nextline.desktop",
+    "productName": "NextLine",
+    "copyright": "Copyright © NextLine",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -37,12 +37,14 @@
       {
         "from": ".",
         "to": ".",
-        "filter": ["server/**"]
+        "filter": [
+          "server/**"
+        ]
       }
     ],
     "npmRebuild": false,
     "publish": null,
-    "artifactName": "SalesAssist-Setup-${version}.${ext}",
+    "artifactName": "NextLine-Setup-${version}.${ext}",
     "win": {
       "target": [
         {
@@ -59,7 +61,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Sales Assist"
+      "shortcutName": "NextLine"
     }
   }
 }

@@ -2,14 +2,14 @@ import Link from "next/link";
 import { legal } from "@/lib/legal";
 
 export const metadata = {
-  title: "Refund policy · Sales Assist",
+  title: "Refund policy · NextLine",
 };
 
 export default function RefundsPage() {
   return (
     <main className="legal-page">
       <Link href="/" className="btn-link">
-        ← Back to Sales Assist
+        ← Back to NextLine
       </Link>
       <h1>Refund policy</h1>
       <p className="legal-meta">
@@ -18,7 +18,7 @@ export default function RefundsPage() {
 
       <h2>The 30-day guarantee</h2>
       <p>
-        Run Sales Assist on ten live calls in your first 30 days. If it has not
+        Run NextLine on ten live calls in your first 30 days. If it has not
         paid for itself, email{" "}
         <a href={`mailto:${legal.email}`}>{legal.email}</a> from the address on
         your account and we will refund the most recent subscription payment in

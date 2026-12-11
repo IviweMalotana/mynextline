@@ -1,6 +1,6 @@
-# Sales Assist for Windows
+# NextLine for Windows
 
-A Windows app for Sales Assist. A packaged build opens the hosted service, so a
+A Windows app for NextLine. A packaged build opens the hosted service, so a
 customer installs it and signs in with the account they already pay for — no
 hosting and no keys. The installer also bundles the Next.js server and a local
 SQLite database for anyone who wants to run offline on their own API keys.
@@ -19,10 +19,10 @@ By default the app opens `https://sales.bedifferentpackaging.com` in its own
 window and uses the normal sign-in. **File → Use this PC (local mode)** asks for
 API keys and then:
 
-1. Creates a SQLite database at `%APPDATA%\Sales Assist\sales-assist.db`.
+1. Creates a SQLite database at `%APPDATA%\NextLine\nextline.db`.
 2. Starts the bundled Next.js server on a free port starting at `43123`,
    bound to `127.0.0.1`.
-3. Opens the normal Sales Assist UI in an Electron window.
+3. Opens the normal NextLine UI in an Electron window.
 
 The local server is a child process of the app and is stopped when the app quits.
 The database, keys and logs persist between launches. Keys are encrypted with
@@ -73,7 +73,7 @@ That runs `scripts/build-desktop-server.mjs`, which:
 - creates an empty `template.db` from the schema.
 
 Then electron-builder packages `desktop/server` into `resources/server` and
-writes `desktop/release/SalesAssist-Setup-<version>.exe`.
+writes `desktop/release/NextLine-Setup-<version>.exe`.
 
 The `extraResources` entry uses `from: "."` with a `server/**` filter on purpose:
 electron-builder refuses to copy a directory named `node_modules` at the root of
@@ -102,12 +102,12 @@ changing the transport.
 
 ## Troubleshooting
 
-- **Server log**: `%APPDATA%\Sales Assist\server.log`, also reachable from
+- **Server log**: `%APPDATA%\NextLine\server.log`, also reachable from
   **File -> Open server log**.
 - **Settings**: **File -> Settings** re-opens the key screen and restarts the
   server so new keys take effect.
 - **Port in use**: the app scans ports 43123–43142 and saves the one it finds.
-- **Reset everything**: quit the app and delete `%APPDATA%\Sales Assist`.
+- **Reset everything**: quit the app and delete `%APPDATA%\NextLine`.
 
 ## What this app does not do
 

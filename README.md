@@ -1,4 +1,4 @@
-# Sales Assist
+# NextLine
 
 **Live coaching for sales calls.** Upload what you sell, start the call, and the
 next line appears while the client is still talking.
@@ -53,13 +53,13 @@ Demo workspace: `ada@northwind.test` / `password123`.
 
 ## Windows app
 
-`desktop/release/SalesAssist-Setup-0.1.0.exe` is a self-contained installer. It
+`desktop/release/NextLine-Setup-0.1.0.exe` is a self-contained installer. It
 bundles the Next.js server and a SQLite database, so it needs no host and no
 Node. A packaged build opens the hosted service and signs in with your Sales
 Assist account, so there are no keys to enter. **File → Use this PC (local
 mode)** runs it offline instead: that asks for a Deepgram key (live transcripts)
 and optionally a DeepSeek or Anthropic key (written cues), then serves
-`http://127.0.0.1`. Local data and keys stay in `%APPDATA%\Sales Assist`.
+`http://127.0.0.1`. Local data and keys stay in `%APPDATA%\NextLine`.
 
 Build it with `npm run desktop:dist` (needs Node 22.12+). See `desktop/README.md`
 for details and troubleshooting.

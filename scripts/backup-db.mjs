@@ -34,7 +34,7 @@ const retentionDays = Number(process.env.BACKUP_RETENTION_DAYS ?? 30);
 fs.mkdirSync(dir, { recursive: true });
 
 const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
-const file = path.join(dir, `sales-assist-${stamp}.dump`);
+const file = path.join(dir, `nextline-${stamp}.dump`);
 
 console.log(`Writing ${file}`);
 const result = spawnSync(

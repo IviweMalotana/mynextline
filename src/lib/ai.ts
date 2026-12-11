@@ -12,7 +12,7 @@ export interface HistoryMessage {
   content: string;
 }
 
-const SYSTEM = `You are Sales Assist, a senior sales engineer helping a colleague answer a customer.
+const SYSTEM = `You are NextLine, a senior sales engineer helping a colleague answer a customer.
 
 Answer ONLY from the company excerpts provided. The excerpts are the source of truth.
 
@@ -28,7 +28,7 @@ Rules:
 function historyBlock(history: HistoryMessage[]): string {
   if (history.length === 0) return "";
   const lines = history.slice(-8).map((m) => {
-    const who = m.role === "user" ? "Colleague" : "Sales Assist";
+    const who = m.role === "user" ? "Colleague" : "NextLine";
     return `${who}: ${m.content.replace(/\s+/g, " ").slice(0, 700)}`;
   });
   return `Conversation so far:\n${lines.join("\n")}\n\n`;
@@ -156,7 +156,7 @@ export async function answerQuestion(
         return { answer, citations: citedChunks(answer, chunks), model: env.ANTHROPIC_MODEL };
       }
     } catch (err) {
-      console.error("Sales Assist Anthropic call failed:", err);
+      console.error("NextLine Anthropic call failed:", err);
     }
   }
 
@@ -167,7 +167,7 @@ export async function answerQuestion(
         return { answer, citations: citedChunks(answer, chunks), model: env.DEEPSEEK_MODEL };
       }
     } catch (err) {
-      console.error("Sales Assist DeepSeek call failed:", err);
+      console.error("NextLine DeepSeek call failed:", err);
     }
   }
 

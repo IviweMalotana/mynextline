@@ -94,7 +94,7 @@ export async function registerCompany(
 
   await sendMail({
     to: email,
-    subject: "Welcome to Sales Assist",
+    subject: "Welcome to NextLine",
     text: [
       `Hi ${name.split(" ")[0]},`,
       "",

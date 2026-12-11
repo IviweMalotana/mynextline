@@ -349,7 +349,7 @@ export default async function BillingPage({
           </div>
           <div className="panel-body">
             <p className="small muted" style={{ margin: 0 }}>
-              This copy of Sales Assist runs on your PC, with no plan limits and no
+              This copy of NextLine runs on your PC, with no plan limits and no
               billing. Add or change your Deepgram and AI keys from{" "}
               <strong>File &rarr; Settings</strong> in the desktop app.
             </p>
