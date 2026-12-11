@@ -107,7 +107,7 @@ export default async function Home() {
         <h2>Watch a price objection get handled.</h2>
         <p className="lede" style={{ maxWidth: 660 }}>
           Forty seconds of the real flow: the client objects, the coach answers
-          from your own pricing file, and the call is saved with its evidence.
+          from your own files, and the call is saved with its evidence.
         </p>
         <video
           className="demo-video"
