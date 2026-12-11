@@ -55,9 +55,11 @@ Demo workspace: `ada@northwind.test` / `password123`.
 
 `desktop/release/SalesAssist-Setup-0.1.0.exe` is a self-contained installer. It
 bundles the Next.js server and a SQLite database, so it needs no host and no
-Node. On first run it asks for a Deepgram key (live transcripts) and optionally a
-DeepSeek or Anthropic key (written cues), then runs the app from
-`http://127.0.0.1`. Data and keys stay in `%APPDATA%\Sales Assist`.
+Node. A packaged build opens the hosted service and signs in with your Sales
+Assist account, so there are no keys to enter. **File → Use this PC (local
+mode)** runs it offline instead: that asks for a Deepgram key (live transcripts)
+and optionally a DeepSeek or Anthropic key (written cues), then serves
+`http://127.0.0.1`. Local data and keys stay in `%APPDATA%\Sales Assist`.
 
 Build it with `npm run desktop:dist` (needs Node 22.12+). See `desktop/README.md`
 for details and troubleshooting.
@@ -157,8 +159,9 @@ npm run build
 ## Desktop and Chrome
 
 `desktop/` is a self-contained Windows app. The installer bundles a Next.js
-standalone server and a local SQLite database; on first run it asks for API keys
-and then runs offline from `http://127.0.0.1`. Build it with
+standalone server and a local SQLite database. By default it opens the hosted
+service, so a customer only signs in; **File → Use this PC (local mode)** asks
+for API keys and then runs offline from `http://127.0.0.1`. Build it with
 `npm run desktop:dist` (Node 22.12+). See `desktop/README.md` for details,
 including the microphone setup and the log location.
 

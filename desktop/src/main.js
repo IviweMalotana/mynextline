@@ -19,6 +19,12 @@ const path = require("node:path");
 const APP_NAME = "Sales Assist";
 const APP_ID = "com.salesassist.desktop";
 const DEV_URL = "http://localhost:3000";
+
+// A paying customer should not have to bring Deepgram or model keys. Packaged
+// builds open the hosted service and sign in; local mode stays available from
+// the File menu for anyone who wants to run against their own keys.
+const HOSTED_URL =
+  process.env.SALES_ASSIST_HOSTED_URL || "https://sales.bedifferentpackaging.com";
 const DEFAULT_PORT = 43123;
 
 app.setName(APP_NAME);
@@ -98,11 +104,17 @@ function resolveMode() {
     return { mode: "local", config };
   }
 
+  // A saved choice wins over the packaged default: "Use this PC" writes
+  // mode: "local" and must keep working on the next launch.
+  if (config.mode === "local") {
+    return { mode: "local", config };
+  }
+
   if (!app.isPackaged) {
     return { mode: "remote", appUrl: DEV_URL, config };
   }
 
-  return { mode: "local", config };
+  return { mode: "remote", appUrl: HOSTED_URL, config };
 }
 
 function serverRoot() {
@@ -754,8 +766,24 @@ function buildMenu() {
             label: "Open server log",
             click: () => shell.openPath(logPath()),
           },
+          {
+            label: "Use the hosted service",
+            click: () => {
+              const config = readConfig();
+              writeConfig({ ...config, mode: "remote" });
+              app.relaunch();
+              app.exit(0);
+            },
+          },
         ]
-      : []),
+      : app.isPackaged
+        ? [
+            {
+              label: "Use this PC (local mode)...",
+              click: () => createSetupWindow({ firstRun: true }),
+            },
+          ]
+        : []),
     { type: "separator" },
     isMac ? { role: "close" } : { role: "quit" },
   ];

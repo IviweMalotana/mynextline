@@ -1,0 +1,63 @@
+name: Database backup
+
+# Nightly logical backup of the Postgres database. The dump is encrypted with a
+# passphrase before it becomes an artifact, because artifacts of a public
+# repository are downloadable by anyone. Restore instructions are in DEPLOY.md.
+#
+# Needs repository secrets:
+#   DATABASE_PUBLIC_URL  Railway Postgres public connection string
+#   BACKUP_PASSPHRASE    long random string; store it somewhere safe too
+#
+# It skips quietly when the secrets are absent, so forks and fresh clones do not
+# fail every night.
+
+on:
+  schedule:
+    - cron: "30 1 * * *"
+  workflow_dispatch:
+
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check configuration
+        id: config
+        env:
+          DATABASE_PUBLIC_URL: ${{ secrets.DATABASE_PUBLIC_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DATABASE_PUBLIC_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "Backup secrets are not set; nothing to do."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Dump
+        if: steps.config.outputs.configured == 'true'
+        env:
+          DATABASE_PUBLIC_URL: ${{ secrets.DATABASE_PUBLIC_URL }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client
+          pg_dump --no-owner --no-privileges --format=custom \
+            "$DATABASE_PUBLIC_URL" > backup.dump
+          ls -lh backup.dump
+
+      - name: Encrypt
+        if: steps.config.outputs.configured == 'true'
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          gpg --batch --yes --symmetric --cipher-algo AES256 \
+            --passphrase "$BACKUP_PASSPHRASE" backup.dump
+          rm backup.dump
+
+      - name: Upload
+        if: steps.config.outputs.configured == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: postgres-${{ github.run_id }}
+          path: backup.dump.gpg
+          retention-days: 30

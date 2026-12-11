@@ -24,6 +24,7 @@ export default async function Home() {
           </Link>
           <nav className="site-links" aria-label="Primary">
             <a href="#how">How it works</a>
+            <Link href="/download">Windows app</Link>
             <a href="#pricing">Pricing</a>
             <Link href="/login">Sign in</Link>
             <Link href="/register" className="btn small">

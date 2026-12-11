@@ -31,3 +31,6 @@ desktop/out/
 # Locally packed Chrome extension
 extension.crx
 extension.pem
+
+# Archived client-specific tooling; never part of the app.
+tools/

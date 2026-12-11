@@ -1,0 +1,141 @@
+import Link from "next/link";
+import { env } from "@/lib/env";
+
+export const metadata = {
+  title: "Sales Assist for Windows · Sales Assist",
+  description:
+    "Download the Sales Assist desktop app for Windows. Sign in with your account and get coached on live calls.",
+};
+
+const VERSION = "0.1.0";
+
+export default function DownloadPage() {
+  const downloadUrl = env.DOWNLOAD_URL;
+
+  return (
+    <div className="site">
+      <section className="site-panel">
+        <header className="site-nav">
+          <Link href="/" className="brand" aria-label="Sales Assist home">
+            <span className="brand-dot" aria-hidden />
+            Sales Assist
+          </Link>
+          <nav className="site-links" aria-label="Primary">
+            <Link href="/#pricing">Pricing</Link>
+            <Link href="/login">Sign in</Link>
+            <Link href="/register" className="btn small">
+              Start free
+            </Link>
+          </nav>
+        </header>
+
+        <div className="hero">
+          <div className="hero-mark" aria-hidden>
+            ⌁
+          </div>
+          <h1>Sales Assist for Windows.</h1>
+          <p className="lede">
+            The same live coach, in its own window so it stays out of your
+            browser tabs. Sign in with your Sales Assist account — there is
+            nothing else to install or configure.
+          </p>
+
+          <div className="hero-actions">
+            {downloadUrl ? (
+              <a className="btn" href={downloadUrl} rel="noreferrer">
+                Download for Windows
+              </a>
+            ) : (
+              <Link className="btn" href="/register">
+                Start in the browser
+              </Link>
+            )}
+            <a className="btn secondary" href={env.APP_URL}>
+              Use the web app
+            </a>
+          </div>
+
+          <p className="hero-note">
+            Version {VERSION} · Windows 10 or 11, 64-bit · about 140 MB
+            {downloadUrl ? "" : " · the installer link is being set up"}
+          </p>
+        </div>
+
+        <div className="trust" aria-label="Works with">
+          <span>Windows 10/11</span>
+          <span>Microphone access</span>
+          <span>Your Sales Assist account</span>
+        </div>
+      </section>
+
+      <section className="site-panel site-section">
+        <h2>Installing it</h2>
+        <div className="features">
+          <article className="feature">
+            <h3>1. Run the installer</h3>
+            <p>
+              Open <strong>SalesAssist-Setup-{VERSION}.exe</strong> and follow the
+              prompts. It installs for your Windows user, so it does not need
+              administrator rights.
+            </p>
+          </article>
+          <article className="feature">
+            <h3>2. Sign in</h3>
+            <p>
+              Use the account you created here. A trial works in the app too:
+              you get the same minutes, files and playbook as the browser.
+            </p>
+          </article>
+          <article className="feature">
+            <h3>3. Allow the microphone</h3>
+            <p>
+              Windows asks once. Sales Assist only listens while a call is
+              running, and audio is never written to disk.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section className="site-panel site-section">
+        <h2>If Windows warns you</h2>
+        <p style={{ maxWidth: 640 }}>
+          The installer is not code-signed yet, so Windows SmartScreen may say
+          &ldquo;Windows protected your PC&rdquo;. Choose{" "}
+          <strong>More info</strong>, then <strong>Run anyway</strong>. Every
+          build is published with a SHA-256 hash so you can check the file you
+          downloaded.
+        </p>
+        <p style={{ maxWidth: 640, color: "var(--muted)", fontSize: 13 }}>
+          Prefer the browser? The app works at{" "}
+          <a href={env.APP_URL}>{env.APP_URL.replace(/^https?:\/\//, "")}</a>{" "}
+          with the same account. The desktop app also has a local mode for
+          running against your own API keys; open <strong>File</strong> in the
+          app to set that up.
+        </p>
+      </section>
+
+      <section className="site-panel site-section">
+        <h2>Ready when you are</h2>
+        <p style={{ maxWidth: 640 }}>
+          Start with 14 days and 60 coached minutes, no card. Upload a pricing
+          sheet, choose a playbook, and make the next call.
+        </p>
+        <div className="hero-actions" style={{ justifyContent: "flex-start" }}>
+          <Link href="/register" className="btn">
+            Start the free trial
+          </Link>
+          <Link href="/login" className="btn secondary">
+            Sign in
+          </Link>
+        </div>
+      </section>
+
+      <footer style={{ padding: "0 24px 40px", textAlign: "center" }}>
+        <p style={{ color: "var(--faint)", fontSize: 12 }}>
+          <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link> ·{" "}
+          <Link href="/refunds">Refunds</Link>
+        </p>
+      </footer>
+    </div>
+  );
+}

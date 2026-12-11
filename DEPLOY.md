@@ -149,8 +149,11 @@ npm start
 
 ## Windows desktop release
 
-The desktop installer is a different distribution path: it bundles its own
-server and SQLite database, so it needs no hosting.
+The desktop installer is a different distribution path. It bundles its own
+server and SQLite database, but a packaged build opens the hosted service by
+default, so a customer signs in with the account they already pay for and needs
+no API keys. Local mode (BYO Deepgram and model keys, data on that PC) is under
+**File → Use this PC (local mode)**.
 
 ```bash
 npm install                 # once
@@ -163,10 +166,14 @@ Output: `desktop/release/SalesAssist-Setup-<version>.exe`.
 Before sharing the installer:
 
 1. Sign it, or expect SmartScreen warnings. electron-builder reads `CSC_LINK`
-   and `CSC_KEY_PASSWORD`.
-2. Smoke test `desktop/release/win-unpacked/Sales Assist.exe`: first run asks for
-   keys, the app serves `http://127.0.0.1:43123`, and quitting stops the server.
-3. Check `%APPDATA%\Sales Assist\server.log` if it fails to start.
+   and `CSC_KEY_PASSWORD`. `/download` explains "More info → Run anyway" until
+   then.
+2. Smoke test `desktop/release/win-unpacked/Sales Assist.exe`: it opens the
+   hosted sign-in page, and **File → Use this PC** serves
+   `http://127.0.0.1:43123` after keys are entered and quits cleanly.
+3. Check `%APPDATA%\Sales Assist\server.log` if local mode fails to start.
+4. Set `DOWNLOAD_URL` on the host to the published installer so `/download`
+   shows the button.
 
 The desktop bundle is generated from the same source but with
 `DESKTOP_BUILD=1` (standalone output) and `LOCAL_EDITION=1` (no plan limits).

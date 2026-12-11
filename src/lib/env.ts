@@ -2,6 +2,10 @@ export const env = {
   APP_URL: process.env.APP_URL ?? "http://localhost:3001",
   AUTH_SECRET: process.env.AUTH_SECRET ?? "",
 
+  // Public link to the Windows installer shown on /download. Empty hides the
+  // button and offers the browser app instead.
+  DOWNLOAD_URL: process.env.DOWNLOAD_URL ?? "",
+
   ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY ?? "",
   ANTHROPIC_MODEL: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-4-5",
 

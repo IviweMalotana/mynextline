@@ -1,30 +1,31 @@
 # Sales Assist for Windows
 
-A self-contained Windows app. The installer bundles the Next.js server, a local
-SQLite database and Electron, so a user can install it and start coaching
-without hosting anything. Data and API keys stay on their PC.
-
-There is also a remote mode for pointing the same shell at a hosted deployment.
+A Windows app for Sales Assist. A packaged build opens the hosted service, so a
+customer installs it and signs in with the account they already pay for — no
+hosting and no keys. The installer also bundles the Next.js server and a local
+SQLite database for anyone who wants to run offline on their own API keys.
 
 ## Requirements
 
 - Windows 10 or 11 (x64) to run the installer.
 - Node.js 22.12 or newer **only to build it**. Current Electron releases require
   it. The installed app does not need Node.
-- A Deepgram API key for live transcripts and a DeepSeek or Anthropic key for
-  written cues. The app runs without them, but live coaching needs Deepgram.
+- For local mode only: a Deepgram API key for live transcripts and a DeepSeek or
+  Anthropic key for written cues.
 
 ## How it runs
 
-On first launch the app shows a setup window asking for API keys. It then:
+By default the app opens `https://sales.bedifferentpackaging.com` in its own
+window and uses the normal sign-in. **File → Use this PC (local mode)** asks for
+API keys and then:
 
 1. Creates a SQLite database at `%APPDATA%\Sales Assist\sales-assist.db`.
 2. Starts the bundled Next.js server on a free port starting at `43123`,
    bound to `127.0.0.1`.
 3. Opens the normal Sales Assist UI in an Electron window.
 
-The server is a child process of the app and is stopped when the app quits. The
-database, keys and logs persist between launches. Keys are encrypted with
+The local server is a child process of the app and is stopped when the app quits.
+The database, keys and logs persist between launches. Keys are encrypted with
 Electron `safeStorage` where Windows DPAPI is available.
 
 ## Run it from source
@@ -49,8 +50,10 @@ Resolution order:
 1. `SALES_ASSIST_URL` (remote mode, useful for testing).
 2. A saved remote URL from an older install.
 3. `SALES_ASSIST_LOCAL=1` forces local mode.
-4. Unpackaged runs default to `http://localhost:3000`.
-5. Packaged runs default to local mode.
+4. A saved local choice (`File → Use this PC`).
+5. Unpackaged runs default to `http://localhost:3000`.
+6. Packaged runs default to `https://sales.bedifferentpackaging.com`
+   (override with `SALES_ASSIST_HOSTED_URL` at build time).
 
 HTTPS is required for anything other than `localhost` / `127.0.0.1`.
 
