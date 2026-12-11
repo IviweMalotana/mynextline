@@ -14,4 +14,11 @@ export async function register() {
       );
     }
   }
+
+  // The desktop edition has no migrations; bring an existing local database up
+  // to the columns this build expects before serving any page.
+  if (process.env.LOCAL_EDITION === "1") {
+    const { upgradeLocalSchema } = await import("./lib/local-schema");
+    await upgradeLocalSchema();
+  }
 }
