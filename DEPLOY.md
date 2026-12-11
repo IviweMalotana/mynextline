@@ -137,6 +137,29 @@ mismatch). Run it after any billing incident, or on a schedule:
 DATABASE_URL="..." PAYSTACK_SECRET_KEY="sk_live_..." npx tsx scripts/reconcile-billing.ts
 ```
 
+## Backups
+
+Railway's own Postgres backups need the Pro plan. On Hobby, the `Database
+backup` workflow takes a nightly `pg_dump` and encrypts it before uploading the
+artifact (artifacts of a public repository are downloadable by anyone, so the
+passphrase is the protection). It needs two repository secrets:
+
+- `DATABASE_PUBLIC_URL` — enable a TCP proxy on the Postgres service, copy the
+  public connection string.
+- `BACKUP_PASSPHRASE` — `openssl rand -hex 32`; keep a copy somewhere safe,
+  because a lost passphrase means a lost backup.
+
+Restore:
+
+```bash
+gpg --decrypt backup.dump.gpg > backup.dump
+pg_restore --clean --if-exists --no-owner --no-privileges \
+  --dbname "$DATABASE_URL" backup.dump
+```
+
+Artifacts are kept 30 days. Download one to your own machine occasionally; an
+artifact that only exists in GitHub is not a backup strategy.
+
 ## Local production check
 
 ```bash
