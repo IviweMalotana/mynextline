@@ -103,6 +103,27 @@ export default async function Home() {
         </div>
       </section>
 
+      <section className="site-panel site-section" id="demo">
+        <h2>Watch a price objection get handled.</h2>
+        <p className="lede" style={{ maxWidth: 660 }}>
+          Forty seconds of the real flow: the client objects, the coach answers
+          from your own pricing file, and the call is saved with its evidence.
+        </p>
+        <video
+          className="demo-video"
+          controls
+          muted
+          playsInline
+          preload="metadata"
+          poster="/sales-assist-demo.jpg"
+          width={1920}
+          height={1080}
+        >
+          <source src="/sales-assist-demo.mp4" type="video/mp4" />
+          Your browser cannot play this video.
+        </video>
+      </section>
+
       <section className="site-panel site-section">
         <h2>Built for the hard parts.</h2>
         <div className="paths">

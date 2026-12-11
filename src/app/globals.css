@@ -1333,6 +1333,16 @@ a { color: inherit; }
 .site-section { padding: clamp(40px, 6vw, 72px) 0; }
 .site-section h2 { font-size: clamp(28px, 4vw, 46px); line-height: 1.06; text-align: center; margin: 0 auto; max-width: 18ch; }
 .site-section .lede { text-align: center; margin: 14px auto 0; }
+.demo-video {
+  display: block;
+  width: 100%;
+  max-width: 980px;
+  margin: 30px auto 0;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  background: #123c30;
+  box-shadow: 0 30px 70px rgba(21, 22, 20, 0.16);
+}
 .features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px; margin-top: 40px; }
 .feature h3 { font-size: 15px; margin: 0 0 6px; }
 .feature p { color: var(--muted); font-size: 13px; }

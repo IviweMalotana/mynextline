@@ -34,3 +34,9 @@ extension.pem
 
 # Archived client-specific tooling; never part of the app.
 tools/
+
+# Generated demo assets.
+demo/frames/
+demo/stills/
+demo/.chrome-profile/
+demo/sales-assist-demo.mp4
