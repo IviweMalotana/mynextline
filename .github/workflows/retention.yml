@@ -1,0 +1,28 @@
+name: Retention
+
+# Deletes transcripts, usage rows, ledger rows and SSO tickets past their
+# retention windows. The route is a no-op without the bearer secret, so this
+# workflow is the only caller that needs it. Keep the URL in step with APP_URL.
+
+on:
+  schedule:
+    # 02:10 UTC daily, off the hour to avoid the busiest window.
+    - cron: "10 2 * * *"
+  workflow_dispatch:
+
+jobs:
+  purge:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Purge expired data
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "CRON_SECRET is not set; refusing to run." >&2
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error \
+            -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            "https://sales.bedifferentpackaging.com/api/cron/retention"
