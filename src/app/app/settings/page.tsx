@@ -3,6 +3,7 @@ import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { features, env } from "@/lib/env";
 import { logout } from "@/app/actions/auth";
+import { DeleteWorkspaceForm } from "./DeleteWorkspaceForm";
 
 export const dynamic = "force-dynamic";
 
@@ -122,6 +123,16 @@ export default async function SettingsPage() {
               Sign out
             </button>
           </form>
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <h2>Delete workspace</h2>
+          <span className="badge warn">Permanent</span>
+        </div>
+        <div className="panel-body">
+          <DeleteWorkspaceForm email={user.email} />
         </div>
       </div>
     </div>

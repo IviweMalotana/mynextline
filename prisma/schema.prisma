@@ -39,6 +39,9 @@ model Company {
   lowMinutesNotifiedAt     DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  // Set when the owner deletes the workspace. Content is removed at once; the
+  // row stays so payment history survives, with the name and slug anonymised.
+  deletedAt DateTime?
 
   members   Membership[]
   documents Document[]

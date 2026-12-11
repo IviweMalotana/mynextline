@@ -11,6 +11,7 @@ Sales Assist is one Next.js 16 App Router app (Turbopack, React 19, TypeScript, 
 - `npm test` - unit and fixture tests (`node --import tsx --test tests/*.test.ts`). No network or database.
 - `npm run test:billing` - drives the real webhook with signed payloads against a scratch database (push the schema first).
 - `npm run eval:coach` - runs the coach fixtures through the real coach turn and validates the cue rules; exits non-zero on a bad cue.
+- `npm run purge:retention` - deletes transcripts, usage and ledger rows past their windows; `POST /api/cron/retention` does the same with `Authorization: Bearer $CRON_SECRET`.
 - `npm run build` - runs `prisma generate`, then the production build. This is the full verification step. There is no lint script; do not invent `npm run lint`.
 - Regenerate the Prisma client after schema edits: `npm run prisma:generate`.
 - Desktop shell: `npm run desktop:install` once, then `npm run desktop:dev` with the web app running on :3000. `npm run desktop:dist` builds `desktop/release/SalesAssist-Setup-*.exe`. Desktop builds need Node 22.12+ (Electron's requirement), and the NSIS target is Windows-first.

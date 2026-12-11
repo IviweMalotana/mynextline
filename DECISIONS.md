@@ -86,3 +86,26 @@ position even before VAT registration.
 - No vector search. Retrieval is lexical on purpose; it is predictable, cheap and
   good enough for pricing sheets and objection notes.
 - No team seats yet. One user per workspace keeps billing and limits simple.
+
+## History has a clock, invoices do not
+
+Transcripts are personal data and are deleted after a year by default
+(`RETENTION_DAYS`); usage and the webhook ledger last two years. The purge runs
+from `POST /api/cron/retention` with a bearer secret, and from
+`npm run purge:retention` when no scheduler is available. The route fails closed
+if `CRON_SECRET` is unset.
+
+Self-serve deletion is deliberately not a cascade of everything. Documents,
+transcripts, playbook, usage and the sign-in are destroyed, and any Paystack
+subscription is stopped first. The company row is anonymised instead of deleted
+so `Payment` history survives for accounting; the attribution ledger is kept but
+unlinked. Deleting a workspace must never fail because Paystack is unreachable.
+
+## Parsers get their own room
+
+PDF and DOCX parsing runs in a worker thread with a 512 MB cap and a 20-second
+timeout. That converts a hostile file from an outage into an error message.
+While moving it, a real bug surfaced: Node pools small Buffers, and pdf-parse
+passes the backing ArrayBuffer to pdf.js, so a one-page PDF below 8 KB produced
+"bad XRef entry". The worker copies into an exact-size array; `tests/files.test.ts`
+keeps a small generated PDF as the regression.

@@ -69,6 +69,7 @@ async function main() {
   const byCode = new Map(subscriptions.map((s) => [s.subscription_code, s]));
 
   const companies = await db.company.findMany({
+    where: { deletedAt: null },
     select: {
       id: true,
       name: true,
