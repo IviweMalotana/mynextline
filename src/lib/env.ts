@@ -53,6 +53,15 @@ export const env = {
   // Shared console single sign-on secret. Server-only.
   CONSOLE_SSO_SECRET: process.env.CONSOLE_SSO_SECRET ?? "",
 
+  // Bearer secret for the scheduled retention purge. Empty disables the route.
+  CRON_SECRET: process.env.CRON_SECRET ?? "",
+
+  // How long data is kept. Transcripts are personal data; the billing ledger is
+  // kept longer because it supports invoices and reconciliation.
+  RETENTION_DAYS: Number(process.env.RETENTION_DAYS ?? 365),
+  USAGE_RETENTION_DAYS: Number(process.env.USAGE_RETENTION_DAYS ?? 730),
+  BILLING_LEDGER_DAYS: Number(process.env.BILLING_LEDGER_DAYS ?? 730),
+
   TRIAL_DAYS: Number(process.env.TRIAL_DAYS ?? 14),
   TRIAL_MINUTES: Number(process.env.TRIAL_MINUTES ?? 60),
   TRIAL_DOCS: Number(process.env.TRIAL_DOCS ?? 3),

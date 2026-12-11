@@ -54,6 +54,7 @@ export default async function AdminPage({
   const cutoff = new Date(Date.now() - 30 * DAY);
 
   const companies = await db.company.findMany({
+    where: { deletedAt: null },
     orderBy: { createdAt: "desc" },
     include: {
       members: { include: { user: true }, take: 1 },

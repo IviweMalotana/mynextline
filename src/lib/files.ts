@@ -1,3 +1,5 @@
+import { Worker } from "node:worker_threads";
+
 export interface ParsedFile {
   text: string;
   mime: string;
@@ -7,9 +9,96 @@ const TEXT_EXTENSIONS = [".txt", ".md", ".markdown", ".csv", ".json", ".html", "
 
 // A 12 MB file should never expand into an unbounded prompt or database row.
 const MAX_TEXT_CHARS = 1_000_000;
+const PARSE_TIMEOUT_MS = 20_000;
 
 function clip(text: string): string {
   return text.length > MAX_TEXT_CHARS ? text.slice(0, MAX_TEXT_CHARS) : text;
+}
+
+/**
+ * Parsers run in a worker thread with a memory cap and a hard timeout. A
+ * malicious PDF or DOCX gets terminated instead of taking the server down, and
+ * a parser bug cannot reach the request process directly.
+ */
+const WORKER_SOURCE = `
+const { parentPort, workerData } = require("node:worker_threads");
+(async () => {
+  // pdf-parse hands the buffer straight to pdf.js, which reads the backing
+  // ArrayBuffer. Node pools small Buffers, so a pooled buffer points at a
+  // larger slab and every xref offset is wrong. Copy into an exact-size array.
+  const bytes = new Uint8Array(workerData.buffer.length);
+  bytes.set(workerData.buffer);
+  let text = "";
+  if (workerData.kind === "pdf") {
+    const mod = require("pdf-parse/lib/pdf-parse.js");
+    const parse = typeof mod === "function" ? mod : mod.default;
+    text = (await parse(bytes)).text || "";
+  } else {
+    const mammoth = require("mammoth");
+    text = (await mammoth.extractRawText({ buffer: Buffer.from(bytes.buffer) })).value || "";
+  }
+  parentPort.postMessage({ ok: true, text });
+})().catch((error) => {
+  parentPort.postMessage({ ok: false, error: String(error && error.message || error) });
+});
+`;
+
+function parseInWorker(kind: "pdf" | "docx", buffer: Buffer): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const worker = new Worker(WORKER_SOURCE, {
+      eval: true,
+      workerData: { kind, buffer },
+      resourceLimits: {
+        maxOldGenerationSizeMb: 512,
+        maxYoungGenerationSizeMb: 64,
+      },
+    });
+
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      void worker.terminate();
+      fn();
+    };
+
+    const timer = setTimeout(() => {
+      finish(() =>
+        reject(
+          new Error(
+            "That file took too long to read. Try a smaller or simpler file."
+          )
+        )
+      );
+    }, PARSE_TIMEOUT_MS);
+
+    worker.once("message", (message: { ok?: boolean; text?: string; error?: string }) => {
+      if (message?.ok) finish(() => resolve(String(message.text ?? "")));
+      else
+        finish(() =>
+          reject(new Error(message?.error || "Could not read that file."))
+        );
+    });
+
+    worker.once("error", (error) => {
+      finish(() =>
+        reject(
+          new Error(
+            (error as Error).message === "ERR_WORKER_OUT_OF_MEMORY"
+              ? "That file is too large or too complex to read."
+              : (error as Error).message
+          )
+        )
+      );
+    });
+
+    worker.once("exit", (code) => {
+      finish(() =>
+        reject(new Error(`Reading that file stopped unexpectedly (${code}).`))
+      );
+    });
+  });
 }
 
 function extension(name: string): string {
@@ -36,19 +125,12 @@ export async function extractText(file: File): Promise<ParsedFile> {
   const buf = Buffer.from(await file.arrayBuffer());
 
   if (ext === ".pdf" || file.type === "application/pdf") {
-    // pdf-parse is CommonJS and ships a debug entrypoint; import the library.
-    const mod = (await import("pdf-parse/lib/pdf-parse.js")) as unknown as {
-      default: (data: Buffer) => Promise<{ text: string }>;
-    };
-    const parsed = await mod.default(buf);
-    return { text: clip(parsed.text ?? ""), mime: "application/pdf" };
+    return { text: clip(await parseInWorker("pdf", buf)), mime: "application/pdf" };
   }
 
   if (ext === ".docx") {
-    const mammoth = await import("mammoth");
-    const result = await mammoth.extractRawText({ buffer: buf });
     return {
-      text: clip(result.value ?? ""),
+      text: clip(await parseInWorker("docx", buf)),
       mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     };
   }
