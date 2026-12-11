@@ -4,10 +4,10 @@ import { SignJWT, jwtVerify } from "jose";
 import { env } from "./env";
 import { db } from "./db";
 
-const SESSION_COOKIE = "nextline_session";
-const ISSUER = "nextline";
-const WEB_AUDIENCE = "nextline:web";
-const EXTENSION_AUDIENCE = "nextline:extension";
+const SESSION_COOKIE = "mynextline_session";
+const ISSUER = "mynextline";
+const WEB_AUDIENCE = "mynextline:web";
+const EXTENSION_AUDIENCE = "mynextline:extension";
 const EXTENSION_TTL = "2h";
 
 /**

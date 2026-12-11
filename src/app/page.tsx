@@ -18,9 +18,9 @@ export default async function Home() {
     <div className="site">
       <section className="site-panel">
         <header className="site-nav">
-          <Link href="/" className="brand" aria-label="NextLine home">
+          <Link href="/" className="brand" aria-label="mynextline home">
             <span className="brand-dot" aria-hidden />
-            NextLine
+            mynextline
           </Link>
           <nav className="site-links" aria-label="Primary">
             <a href="#how">How it works</a>
@@ -39,7 +39,7 @@ export default async function Home() {
           </div>
           <h1>Coach in your ear.</h1>
           <p className="lede">
-            NextLine listens to the call, reads your files and playbook, and puts
+            mynextline listens to the call, reads your files and playbook, and puts
             the next line in front of you while the client is still talking. Handle
             the objection. Ask for the sale. Download the transcript.
           </p>
@@ -115,11 +115,11 @@ export default async function Home() {
           muted
           playsInline
           preload="metadata"
-          poster="/nextline-demo.jpg"
+          poster="/mynextline-demo.jpg"
           width={1920}
           height={1080}
         >
-          <source src="/nextline-demo.mp4" type="video/mp4" />
+          <source src="/mynextline-demo.mp4" type="video/mp4" />
           Your browser cannot play this video.
         </video>
       </section>
@@ -240,7 +240,7 @@ export default async function Home() {
       </section>
 
       <footer className="site-footer">
-        <span>© {new Date().getFullYear()} NextLine. Coach in your ear.</span>
+        <span>© {new Date().getFullYear()} mynextline. Coach in your ear.</span>
         <nav aria-label="Footer">
           <Link href="/login">Sign in</Link>
           <Link href="/register">Create account</Link>

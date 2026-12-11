@@ -34,7 +34,7 @@ export const COACH_FIXTURES: CoachFixture[] = [
       "Rep: What are you using today?",
       "Client: We already have a tool for this.",
     ],
-    facts: "NextLine adds live coaching; it does not replace a CRM.",
+    facts: "mynextline adds live coaching; it does not replace a CRM.",
   },
   {
     name: "send information",
@@ -47,7 +47,7 @@ export const COACH_FIXTURES: CoachFixture[] = [
       "Client: I would need to run this past my boss.",
       "Rep: Of course.",
     ],
-    facts: "NextLine is billed per user.",
+    facts: "mynextline is billed per user.",
   },
   {
     name: "unhappy client",

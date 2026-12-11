@@ -1,6 +1,6 @@
 # AGENTS.md
 
-NextLine is one Next.js 16 App Router app (Turbopack, React 19, TypeScript, Prisma, server actions) for live sales-call coaching. The live path is browser mic -> `/api/deepgram/stream` -> Deepgram -> `/api/coach/turn` -> DeepSeek cues. The other mode answers customer questions from uploaded files at `/app/sessions`. There is no worker, CRM or chatbot surface.
+mynextline is one Next.js 16 App Router app (Turbopack, React 19, TypeScript, Prisma, server actions) for live sales-call coaching. The live path is browser mic -> `/api/deepgram/stream` -> Deepgram -> `/api/coach/turn` -> DeepSeek cues. The other mode answers customer questions from uploaded files at `/app/sessions`. There is no worker, CRM or chatbot surface.
 
 ## Commands
 
@@ -14,7 +14,7 @@ NextLine is one Next.js 16 App Router app (Turbopack, React 19, TypeScript, Pris
 - `npm run purge:retention` - deletes transcripts, usage and ledger rows past their windows; `POST /api/cron/retention` does the same with `Authorization: Bearer $CRON_SECRET`.
 - `npm run build` - runs `prisma generate`, then the production build. This is the full verification step. There is no lint script; do not invent `npm run lint`.
 - Regenerate the Prisma client after schema edits: `npm run prisma:generate`.
-- Desktop shell: `npm run desktop:install` once, then `npm run desktop:dev` with the web app running on :3000. `npm run desktop:dist` builds `desktop/release/NextLine-Setup-*.exe`. Desktop builds need Node 22.12+ (Electron's requirement), and the NSIS target is Windows-first.
+- Desktop shell: `npm run desktop:install` once, then `npm run desktop:dev` with the web app running on :3000. `npm run desktop:dist` builds `desktop/release/mynextline-Setup-*.exe`. Desktop builds need Node 22.12+ (Electron's requirement), and the NSIS target is Windows-first.
 
 Windows: `npm start` embeds POSIX `${PORT:-3000}` and will not expand in cmd/PowerShell; use `npx next start -p 3000`. `scripts/*.sh` need bash (Git Bash/WSL); Docker and Vercel supply it.
 
@@ -40,7 +40,7 @@ Use npm. The Dockerfile runs `npm ci` against `package-lock.json`, so keep that 
 - Next.js 16: `cookies()`, `headers()`, `params` and `searchParams` are async and must be awaited. The build runs on Turbopack and must not depend on network fetches (Google Fonts were removed for this reason). File parsers live in top-level `serverExternalPackages`.
 - `src/app/(auth)` = login/register, `src/app/app` = authenticated product, `src/app/admin` = owner portal, `/` = marketing page.
 - Mutations are server actions in `src/app/actions/*`. Streaming, webhooks, checkout and transcript downloads are route handlers in `src/app/api/*`. Most pages are `force-dynamic`.
-- Auth is a signed http-only JWT cookie (`nextline_session`). Admin access is the `PLATFORM_ADMIN_EMAILS` allowlist, not a role.
+- Auth is a signed http-only JWT cookie (`mynextline_session`). Admin access is the `PLATFORM_ADMIN_EMAILS` allowlist, not a role.
 - Retrieval in `src/lib/retrieval.ts` is lexical over chunks by design. Do not add embeddings or pgvector for relevance tweaks.
 - AI works without keys: Q&A falls back Anthropic -> DeepSeek -> extractive; coaching falls back DeepSeek -> Anthropic -> rule-based cues. Keep the keyless demo working end to end.
 - Prompts require answers grounded only in supplied excerpts, no invented prices/capabilities, and British spelling. Preserve those constraints when editing `src/lib/ai.ts` or `src/lib/coaching/coach.ts`.
@@ -55,7 +55,7 @@ Use npm. The Dockerfile runs `npm ci` against `package-lock.json`, so keep that 
 - The shell resolves modes from `SALES_ASSIST_URL` (remote), a saved remote URL, `SALES_ASSIST_LOCAL=1`, then dev `localhost:3000` for unpackaged runs and local mode for packaged ones. Local mode sets `COOKIE_SECURE=false`, `LOCAL_EDITION=1` and generous trial limits. Plain HTTP is allowed only for localhost.
 - The desktop live-audio path depends on Chromium's streaming `fetch` request body. Do not replace it with a WKWebView/Tauri shell without changing the transport.
 - `extension/` is a Chrome 116+ side-panel coach. It captures the active tab plus the microphone with `tabCapture` + an offscreen `AudioContext`, and renders cues in its own side-panel UI. The app still cannot be iframed because `next.config.js` sets `X-Frame-Options: DENY` and `frame-ancestors 'none'`.
-- The extension authenticates with the `nextline_session` JWT as a bearer token. `getCurrentUserFromRequest` in `src/lib/auth.ts` checks `Authorization` first, then the cookie. Coach API routes add CORS for `chrome-extension://` origins via `src/lib/http.ts`; `/api/coach/session` is the JSON session-creation endpoint.
+- The extension authenticates with the `mynextline_session` JWT as a bearer token. `getCurrentUserFromRequest` in `src/lib/auth.ts` checks `Authorization` first, then the cookie. Coach API routes add CORS for `chrome-extension://` origins via `src/lib/http.ts`; `/api/coach/session` is the JSON session-creation endpoint.
 
 ## Environment and deploy
 

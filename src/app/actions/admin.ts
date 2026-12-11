@@ -115,7 +115,7 @@ export async function sendTestEmail(): Promise<void> {
 
   const result = await sendMailWithError({
     to: actor.email,
-    subject: "NextLine email test",
+    subject: "mynextline email test",
     text: [
       "This is a test from the owner console.",
       "",

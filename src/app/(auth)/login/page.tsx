@@ -12,7 +12,7 @@ export default function LoginPage() {
     <div className="auth-page">
       <div className="auth-panel">
         <Link href="/" className="brand auth-brand">
-          <span className="brand-mark" aria-hidden>⌁</span> NextLine
+          <span className="brand-mark" aria-hidden>⌁</span> mynextline
         </Link>
 
         <div className="auth-heading">

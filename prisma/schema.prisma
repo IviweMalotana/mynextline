@@ -1,4 +1,4 @@
-// NextLine - data model.
+// mynextline - data model.
 //
 // A company uploads its own documents. The text is extracted, chunked and kept
 // in Postgres. A session is one customer conversation; every assistant answer

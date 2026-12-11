@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const metadata = { title: "Workspace deleted - NextLine" };
+export const metadata = { title: "Workspace deleted - mynextline" };
 
 export default function DeletedPage() {
   return (
@@ -10,7 +10,7 @@ export default function DeletedPage() {
           <span className="brand-mark" aria-hidden>
             ⌁
           </span>{" "}
-          NextLine
+          mynextline
         </Link>
 
         <div className="auth-heading">

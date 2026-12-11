@@ -18,7 +18,7 @@ function safeNext(raw: string | null): string {
 }
 
 /**
- * NextLine's side of the console single sign-on.
+ * mynextline's side of the console single sign-on.
  *
  * Verifies the short-lived ticket, finds or provisions the owner, attaches
  * them to a workspace, opens a normal Sales session and sends them in.

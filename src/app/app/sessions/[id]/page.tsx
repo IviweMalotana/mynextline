@@ -148,7 +148,7 @@ export default async function SessionPage({
                   </span>
                   <div className="msg-body">
                     <div className="msg-name">
-                      {message.role === "user" ? "You" : "NextLine"}
+                      {message.role === "user" ? "You" : "mynextline"}
                     </div>
                     <div className="bubble">{message.content}</div>
                     {citations.length > 0 && (

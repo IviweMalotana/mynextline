@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "NextLine Coach",
+  "name": "mynextline Coach",
   "version": "0.2.0",
-  "description": "Capture a browser call and get live NextLine coaching cues.",
+  "description": "Capture a browser call and get live mynextline coaching cues.",
   "minimum_chrome_version": "116",
   "permissions": [
     "storage",
@@ -17,7 +17,7 @@
     "http://127.0.0.1/*"
   ],
   "action": {
-    "default_title": "Open NextLine coach",
+    "default_title": "Open mynextline coach",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",

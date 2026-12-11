@@ -1,9 +1,9 @@
 {
-  "name": "nextline-desktop",
-  "version": "0.2.0",
+  "name": "mynextline-desktop",
+  "version": "0.3.0",
   "private": true,
-  "description": "Windows desktop shell for NextLine",
-  "author": "NextLine",
+  "description": "Windows desktop shell for mynextline",
+  "author": "mynextline",
   "license": "UNLICENSED",
   "main": "src/main.js",
   "engines": {
@@ -21,9 +21,9 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "com.nextline.desktop",
-    "productName": "NextLine",
-    "copyright": "Copyright © NextLine",
+    "appId": "com.mynextline.desktop",
+    "productName": "mynextline",
+    "copyright": "Copyright © mynextline",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -44,7 +44,7 @@
     ],
     "npmRebuild": false,
     "publish": null,
-    "artifactName": "NextLine-Setup-${version}.${ext}",
+    "artifactName": "mynextline-Setup-${version}.${ext}",
     "win": {
       "target": [
         {
@@ -61,7 +61,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "NextLine"
+      "shortcutName": "mynextline"
     }
   }
 }

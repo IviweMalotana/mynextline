@@ -72,7 +72,7 @@ async function ensureOffscreen() {
       url: "offscreen.html",
       reasons: ["USER_MEDIA", "AUDIO_PLAYBACK"],
       justification:
-        "Capture the call tab and microphone so NextLine can coach live, and play the captured tab audio back to the user.",
+        "Capture the call tab and microphone so mynextline can coach live, and play the captured tab audio back to the user.",
     })
     .catch((error) => {
       if (!/single offscreen/i.test(String(error?.message || ""))) throw error;
@@ -101,7 +101,7 @@ async function sendToOffscreen(message, attempts = 20) {
 
 // The extension trades its cookie session for a short-lived bearer token. The
 // web session JWT is never used as an API token.
-const SESSION_COOKIE = "nextline_session";
+const SESSION_COOKIE = "mynextline_session";
 let cachedToken = "";
 let cachedUntil = 0;
 

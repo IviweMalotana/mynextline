@@ -1,7 +1,7 @@
 # Decisions
 
 The review asked what was decided rather than generated. These are the calls
-that shaped NextLine, and why.
+that shaped mynextline, and why.
 
 ## Metering lives in the audio route
 
@@ -34,12 +34,12 @@ shows the stop date, links to Paystack's hosted card page, and asks Paystack to
 email the same link. Access blocks only after the window. The alternative —
 pausing on the first decline — loses customers to expired cards.
 
-## Baton owns the webhook, NextLine mirrors
+## Baton owns the webhook, mynextline mirrors
 
 Paystack has one webhook per mode and the account also bills Baton. Rather than
 point the webhook at a router that both products depend on, Baton (the stable
 service) receives every event and mirrors it here with the original signature.
-NextLine must never forward back; that loops. This route records everything
+mynextline must never forward back; that loops. This route records everything
 in `PaymentEvent`, which is the attribution ledger.
 
 ## Resend, not SMTP

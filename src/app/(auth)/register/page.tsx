@@ -12,7 +12,7 @@ export default function RegisterPage() {
     <div className="auth-page">
       <div className="auth-panel">
         <Link href="/" className="brand auth-brand">
-          <span className="brand-mark" aria-hidden>âŒ</span> NextLine
+          <span className="brand-mark" aria-hidden>âŒ</span> mynextline
         </Link>
 
         <div className="auth-heading">

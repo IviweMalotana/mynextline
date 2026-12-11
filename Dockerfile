@@ -1,4 +1,4 @@
-# NextLine - Next.js + Prisma.
+# mynextline - Next.js + Prisma.
 # No Chromium or background worker: the app is a request/response server.
 FROM node:22-slim
 

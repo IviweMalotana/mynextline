@@ -2,7 +2,7 @@
 <html lang="en-GB">
   <head>
     <meta charset="utf-8" />
-    <title>NextLine demo</title>
+    <title>mynextline demo</title>
     <link rel="stylesheet" href="../src/app/globals.css" />
     <style>
       /* The stage is laid out at 1600x900 and captured at 1.2x, so the video is
@@ -32,6 +32,12 @@
         margin: 0 auto 34px;
       }
       .mark svg { display: block; }
+      .wordmark {
+        font-size: 26px; font-weight: 650; letter-spacing: -0.045em;
+        margin-top: 14px;
+      }
+      #intro .wordmark { color: var(--ink); }
+      #end .wordmark { color: #f7f5f0; opacity: 0.92; margin-bottom: 18px; }
       #intro h1 {
         font-size: 86px; line-height: 0.98; letter-spacing: -0.045em;
         font-weight: 700; margin: 0;
@@ -119,7 +125,7 @@
       <div id="app" class="app-shell">
         <aside class="sidebar">
           <div class="sidebar-logo">
-            <span class="brand"><span class="brand-dot"></span> NextLine</span>
+            <span class="brand"><span class="brand-dot"></span> mynextline</span>
             <div class="sidebar-meter-sub" style="margin-top: 6px">Kestrel Risk</div>
           </div>
           <nav class="sidebar-section">
@@ -228,8 +234,9 @@
               <path d="M13.2 1.8 4.6 14.1h6.2l-1 8.1 8.6-12.3h-6.2l1-8.1Z" fill="currentColor" />
             </svg>
           </div>
+          <div class="wordmark">mynextline</div>
           <h1>Your next line,<br />before they finish<br />the sentence.</h1>
-          <p>NextLine listens to the call, finds the answer in your files, and shows you what to say next.</p>
+          <p>mynextline listens to the call, finds the answer in your files, and shows you what to say next.</p>
         </div>
       </div>
 
@@ -240,6 +247,7 @@
               <path d="M13.2 1.8 4.6 14.1h6.2l-1 8.1 8.6-12.3h-6.2l1-8.1Z" fill="currentColor" />
             </svg>
           </div>
+          <div class="wordmark">mynextline</div>
           <h1>Never lose<br />the next line.</h1>
           <p class="sub">14 days free &middot; 60 coached minutes &middot; no card</p>
           <div class="cta">Start the free trial &rarr;</div>

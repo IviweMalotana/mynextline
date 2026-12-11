@@ -25,7 +25,7 @@ export function middleware(request: NextRequest) {
   const hostname = (host.split(":")[0] ?? "").toLowerCase();
 
   if (!isLocalHostname(hostname)) {
-    return new NextResponse("NextLine only accepts requests from this PC.", {
+    return new NextResponse("mynextline only accepts requests from this PC.", {
       status: 403,
       headers: { "content-type": "text/plain; charset=utf-8" },
     });

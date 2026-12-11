@@ -30,7 +30,7 @@ export function AppShell({
           <span aria-hidden>☰</span>
         </button>
         <span className="brand">
-          <span className="brand-mark" aria-hidden>⌁</span> NextLine
+          <span className="brand-mark" aria-hidden>⌁</span> mynextline
         </span>
       </header>
 

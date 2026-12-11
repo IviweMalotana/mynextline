@@ -9,7 +9,7 @@ clean 1920x1080.
   is a pure function of time: `window.renderAt(seconds)`.
 - `record.mjs` — drives headless Chrome over the DevTools Protocol, calls
   `renderAt(t)` for each frame and writes PNGs.
-- `nextline-demo.mp4` — the encoded result (also copied to
+- `mynextline-demo.mp4` — the encoded result (also copied to
   `public/` for the landing page, with a poster frame).
 
 Regenerate (needs Chrome and ffmpeg on the PATH):
@@ -18,7 +18,7 @@ Regenerate (needs Chrome and ffmpeg on the PATH):
 node demo/record.mjs --fps 30 --out demo/frames
 ffmpeg -framerate 30 -i demo/frames/frame_%05d.png \
   -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -movflags +faststart \
-  demo/nextline-demo.mp4
+  demo/mynextline-demo.mp4
 ```
 
 Check individual moments without recording everything:

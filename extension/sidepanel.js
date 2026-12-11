@@ -190,7 +190,7 @@ function hideNotice() {
 function renderNotice() {
   if (!appUrl) {
     showNotice(
-      "Set the NextLine URL in Settings, then sign in to the web app.",
+      "Set the mynextline URL in Settings, then sign in to the web app.",
       "Open settings",
       openSettings
     );
@@ -199,7 +199,7 @@ function renderNotice() {
 
   if (!hostAllowed) {
     showNotice(
-      "Allow Chrome to access your NextLine server in Settings.",
+      "Allow Chrome to access your mynextline server in Settings.",
       "Open settings",
       openSettings
     );
@@ -262,17 +262,17 @@ async function refresh() {
 
 function handleStartError(result) {
   if (result.error === "not_configured") {
-    showNotice("Set the NextLine URL first.", "Open settings", openSettings);
+    showNotice("Set the mynextline URL first.", "Open settings", openSettings);
   } else if (result.error === "no_permission") {
     showNotice(
-      "Allow Chrome to access your NextLine server in Settings.",
+      "Allow Chrome to access your mynextline server in Settings.",
       "Open settings",
       openSettings
     );
   } else if (result.error === "not_signed_in") {
     showNotice(
-      "Sign in to NextLine in a tab, then click Start again.",
-      "Open NextLine",
+      "Sign in to mynextline in a tab, then click Start again.",
+      "Open mynextline",
       openApp
     );
   } else if (result.error === "plan_limit") {
@@ -289,7 +289,7 @@ function handleStartError(result) {
     );
   } else if (result.error === "network") {
     showNotice(
-      "Could not reach NextLine. Check the server URL and connection.",
+      "Could not reach mynextline. Check the server URL and connection.",
       "Open settings",
       openSettings
     );
@@ -318,7 +318,7 @@ async function start() {
     appUrl = appUrl || (await getAppUrl());
     if (!appUrl) {
       showNotice(
-        "Set the NextLine URL in Settings first.",
+        "Set the mynextline URL in Settings first.",
         "Open settings",
         openSettings
       );
@@ -398,7 +398,7 @@ async function start() {
       try {
         if (new URL(tab.url).origin === new URL(appUrl).origin) {
           showNotice(
-            "Open the client call tab, not NextLine, then start coaching.",
+            "Open the client call tab, not mynextline, then start coaching.",
             null,
             null
           );
