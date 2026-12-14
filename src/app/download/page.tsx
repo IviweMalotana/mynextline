@@ -9,13 +9,15 @@ export const metadata = {
 
 const VERSION = "0.4.0";
 
+// Build the release asset URL from the version so the page can never point at
+// an older installer than the one it advertises.
+const downloadUrl = `https://github.com/IviweMalotana/mynextline/releases/download/v${VERSION}/whatsmynextline-Setup-${VERSION}.exe`;
+
 // DOWNLOAD_URL can change without a code change, so read it per request rather
 // than baking it into a static page at build time.
 export const dynamic = "force-dynamic";
 
 export default function DownloadPage() {
-  const downloadUrl = env.DOWNLOAD_URL;
-
   return (
     <div className="site">
       <section className="site-panel">
