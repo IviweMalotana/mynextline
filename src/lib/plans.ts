@@ -17,7 +17,7 @@ export function money(amount: number, decimals = 0): string {
   })}`;
 }
 
-export type PlanId = "trial" | "closer" | "closer_pro" | "closer_elite";
+export type PlanId = "trial" | "closer" | "closer_pro" | "closer_elite" | "test";
 
 export interface Plan {
   id: PlanId;
@@ -128,6 +128,21 @@ export const PLANS: Record<PlanId, Plan> = {
     ],
     paystackPlan: env.PAYSTACK_PLAN_CLOSER_ELITE,
     paystackPlanYear: env.PAYSTACK_PLAN_CLOSER_ELITE_ANNUAL,
+  },
+  // Internal only. Never offered on the marketing or billing pages, and never
+  // charged; it exists so the team can test the product without a wallet.
+  test: {
+    id: "test",
+    name: "Test",
+    tagline: "Internal test workspace. Not billed.",
+    price: 0,
+    listPrice: 0,
+    priceYear: 0,
+    minutes: 1_000_000,
+    documents: 10_000,
+    features: ["Internal only", "Not billed", "No minute or call limit"],
+    paystackPlan: "",
+    paystackPlanYear: "",
   },
 };
 

@@ -515,6 +515,7 @@ export default async function AdminPage({
                         <input type="hidden" name="companyId" value={company.id} />
                         <select name="plan" defaultValue={selectedPlan}>
                           <option value="trial">Trial</option>
+                          <option value="test">Test (not billed)</option>
                           {PAID_PLANS.map((id) => (
                             <option key={id} value={id}>
                               {PLANS[id].name}
