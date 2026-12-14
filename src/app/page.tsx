@@ -53,14 +53,8 @@ export default async function Home() {
             </form>
           </div>
           <p className="hero-note">
-            14 days free · 60 coached minutes · no card.
+            14 days free · 60 coached minutes · 3 calls · no card.
           </p>
-        </div>
-
-        <div className="trust" aria-label="Works with">
-          <span>Deepgram</span>
-          <span>DeepSeek</span>
-          <span>Paystack</span>
         </div>
       </section>
 

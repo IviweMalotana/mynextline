@@ -3,6 +3,7 @@ import { getCurrentUserFromRequest } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { usageState } from "@/lib/billing";
 import { ensurePlaybook } from "@/lib/coaching/playbook";
+import { trialCallState } from "@/lib/trial";
 import { corsHeaders, preflight } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,17 @@ export async function POST(req: Request) {
           : usage.trialExpired
             ? "The free trial has ended."
             : "No coaching minutes remain on this plan.",
+      },
+      { status: 402, headers: cors }
+    );
+  }
+
+  const trial = await trialCallState(user.companyId);
+  if (!trial.allowed) {
+    return NextResponse.json(
+      {
+        error: "trial_call_limit",
+        message: `The free trial includes ${trial.limit} calls. Upgrade to keep coaching.`,
       },
       { status: 402, headers: cors }
     );

@@ -13,7 +13,7 @@ import {
   normalizePlanId,
   planFor,
 } from "@/lib/plans";
-import { features } from "@/lib/env";
+import { env, features } from "@/lib/env";
 import { legal } from "@/lib/legal";
 import { rollPeriod } from "@/lib/meter";
 import { cancelSubscription } from "@/app/actions/billing";
@@ -30,6 +30,7 @@ export default async function BillingPage({
     limit?: string;
     paid?: string;
     paused?: string;
+    trialcalls?: string;
     failed?: string;
     cancelFailed?: string;
     switch?: string;
@@ -75,6 +76,12 @@ export default async function BillingPage({
       {searchParams.paused && (
         <div className="notice" style={{ marginBottom: 14 }}>
           This workspace is paused. Pick a plan below to start coaching again.
+        </div>
+      )}
+      {searchParams.trialcalls && (
+        <div className="notice" style={{ marginBottom: 14 }}>
+          The free trial includes {env.TRIAL_CALLS} live calls. Pick a plan below to
+          keep coaching.
         </div>
       )}
       {company.cancelAtPeriodEnd && (

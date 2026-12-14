@@ -48,7 +48,7 @@ export const PLANS: Record<PlanId, Plan> = {
     name: localEdition ? "Local edition" : "Trial",
     tagline: localEdition
       ? "Runs on this PC with your own API keys."
-      : `${env.TRIAL_MINUTES} minutes to hear it work.`,
+      : `${env.TRIAL_MINUTES} minutes and  calls to hear it work.`,
     price: 0,
     listPrice: 0,
     priceYear: 0,

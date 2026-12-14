@@ -69,6 +69,8 @@ export const env = {
   TRIAL_DAYS: Number(process.env.TRIAL_DAYS ?? 14),
   TRIAL_MINUTES: Number(process.env.TRIAL_MINUTES ?? 60),
   TRIAL_DOCS: Number(process.env.TRIAL_DOCS ?? 3),
+  // Live calls a trial may start. Minutes alone do not cap the number of calls.
+  TRIAL_CALLS: Number(process.env.TRIAL_CALLS ?? 3),
 
   // Paystack South Africa settles in rand. Provider costs are quoted in USD,
   // so the console converts them for margin. Update when the rate moves.
