@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { corsHeaders, preflight } from "@/lib/http";
 import { addCoachedSeconds, endCall, rollPeriod } from "@/lib/meter";
 import { usageState } from "@/lib/billing";
+import { generateRecap } from "@/lib/coaching/recap";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -83,6 +84,13 @@ export async function POST(req: Request) {
     where: { id: session.id },
     data: { endedAt: new Date(), durationSeconds: seconds },
   });
+
+  // A recap is worth waiting a few seconds for, but never worth blocking the
+  // hang-up on. Generation continues in the background if it runs long.
+  await Promise.race([
+    generateRecap(session.id, user.companyId).catch(() => undefined),
+    new Promise((resolve) => setTimeout(resolve, 8_000)),
+  ]);
 
   const company = await db.company.findUnique({
     where: { id: user.companyId },

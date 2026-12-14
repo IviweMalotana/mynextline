@@ -4,6 +4,7 @@ import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { AskForm } from "@/components/AskForm";
 import { deleteSession } from "@/app/actions/sessions";
+import { parseRecap } from "@/lib/coaching/recap";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +53,11 @@ export default async function SessionPage({
   if (!session) notFound();
 
   const isCoach = session.mode === "coach";
+  const recap = isCoach
+    ? session.messages
+        .map((message) => (message.role === "recap" ? parseRecap(message.content) : null))
+        .find((value) => value !== null) ?? null
+    : null;
 
   return (
     <div>
@@ -81,6 +87,40 @@ export default async function SessionPage({
           </form>
         </div>
       </div>
+
+      {recap && (
+        <div className="panel" style={{ marginBottom: 16 }}>
+          <div className="panel-head">
+            <h2>Recap</h2>
+            <span className="badge">
+              {recap.generatedBy === "fallback" ? "Auto" : recap.generatedBy}
+            </span>
+          </div>
+          <div className="panel-body">
+            <p style={{ marginTop: 0 }}>{recap.summary}</p>
+            {recap.objections.length > 0 && (
+              <>
+                <h3 style={{ fontSize: 13, margin: "14px 0 6px" }}>Objections</h3>
+                <ul style={{ margin: 0, paddingLeft: 18 }}>
+                  {recap.objections.map((item, i) => (
+                    <li key={i}>{item}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+            {recap.nextSteps.length > 0 && (
+              <>
+                <h3 style={{ fontSize: 13, margin: "14px 0 6px" }}>Next steps</h3>
+                <ul style={{ margin: 0, paddingLeft: 18 }}>
+                  {recap.nextSteps.map((item, i) => (
+                    <li key={i}>{item}</li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {isCoach ? (
         <div className="coach-transcript">
