@@ -33,42 +33,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "not found" }, { status: 404, headers: cors });
   }
 
-  const usage = usageState(company);
-  if (usage.blocked) {
-    return NextResponse.json(
-      {
-        error: "plan_limit",
-        message: usage.paused
-          ? "This workspace is paused."
-          : usage.trialExpired
-            ? "The free trial has ended."
-            : "No coaching minutes remain on this plan.",
-      },
-      { status: 402, headers: cors }
-    );
-  }
-
-  const trial = await trialCallState(user.companyId);
-  if (!trial.allowed) {
-    return NextResponse.json(
-      {
-        error: "trial_call_limit",
-        message: `The free trial includes ${trial.limit} calls. Upgrade to keep coaching.`,
-      },
-      { status: 402, headers: cors }
-    );
-  }
-
-  if (await trialNeedsVerification(user.id, company.plan)) {
-    return NextResponse.json(
-      {
-        error: "email_verification_required",
-        message: "Confirm your email address before starting trial calls.",
-      },
-      { status: 403, headers: cors }
-    );
-  }
-
   const body = (await req.json().catch(() => ({}))) as {
     title?: string;
     customerName?: string;

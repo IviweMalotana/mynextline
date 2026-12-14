@@ -24,7 +24,6 @@ export default async function Home() {
           <nav className="site-links" aria-label="Primary">
             <a href="#how">How it works</a>
             <Link href="/download">Windows app</Link>
-            <a href="#pricing">Pricing</a>
             <Link href="/login">Sign in</Link>
             <Link href="/register" className="btn small">
               Start free
@@ -44,7 +43,7 @@ export default async function Home() {
           </p>
           <div className="hero-actions">
             <Link href="/register" className="btn">
-              Start the free trial
+              Start coaching
             </Link>
             <form action={enterDemo}>
               <button className="btn secondary" type="submit">
@@ -53,7 +52,7 @@ export default async function Home() {
             </form>
           </div>
           <p className="hero-note">
-            14 days free · 60 coached minutes · 3 calls · no card.
+            Free to use. No card, no trial clock.
           </p>
         </div>
       </section>
@@ -155,72 +154,6 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="site-panel site-section" id="pricing">
-        <h2>The Closer&rsquo;s Console.</h2>
-        <p className="lede">
-          One more closed deal a month. Founding pricing is locked for life for the
-          first {FOUNDING_SEATS} users — the crossed-out price is what it becomes
-          afterwards.
-        </p>
-
-        <div className="guarantee">
-          <strong>30-day guarantee.</strong> {GUARANTEE}
-        </div>
-
-        <div className="plan-grid site-plans">
-          <article className="plan-card current">
-            <p className="eyebrow">{PLANS.trial.name}</p>
-            <div className="plan-price">
-              Free<span> · {PLANS.trial.minutes} minutes</span>
-            </div>
-            <p className="small muted">{PLANS.trial.tagline}</p>
-            <ul>
-              {PLANS.trial.features.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-            <Link href="/register" className="btn small">
-              Start free
-            </Link>
-          </article>
-
-          {PAID_PLANS.map((id) => {
-            const plan = PLANS[id];
-            const popular = id === "closer_pro";
-            return (
-              <article
-                key={id}
-                className={`plan-card${popular ? " popular" : ""}`}
-              >
-                {popular && <span className="plan-flag">Most reps pick this</span>}
-                <p className="eyebrow">{plan.name}</p>
-                <div className="plan-price">
-                  {money(plan.price)}
-                  <span>/mo</span>
-                  <s className="price-anchor">{money(plan.listPrice)}</s>
-                </div>
-                <p className="small muted">{plan.tagline}</p>
-                <ul>
-                  {plan.features.map((f) => (
-                    <li key={f}>{f}</li>
-                  ))}
-                </ul>
-                <Link href="/register" className="btn small">
-                  Start on {plan.name}
-                </Link>
-                <span className="plan-annual">
-                  or {money(plan.priceYear)}/year — two months free
-                </span>
-              </article>
-            );
-          })}
-        </div>
-
-        <p className="small muted" style={{ textAlign: "center", marginTop: 18 }}>
-          Prices include VAT. Billed per user. The trial does not ask for a card.
-        </p>
-      </section>
-
       <section className="site-cta">
         <h2>Your next call can have a coach.</h2>
         <p>
@@ -228,7 +161,7 @@ export default async function Home() {
           objection is where it pays for itself.
         </p>
         <Link href="/register" className="btn">
-          Start the free trial
+          Start coaching
         </Link>
       </section>
 
@@ -237,10 +170,8 @@ export default async function Home() {
         <nav aria-label="Footer">
           <Link href="/login">Sign in</Link>
           <Link href="/register">Create account</Link>
-          <a href="#pricing">Pricing</a>
           <Link href="/terms">Terms</Link>
           <Link href="/privacy">Privacy</Link>
-          <Link href="/refunds">Refunds</Link>
         </nav>
       </footer>
     </div>

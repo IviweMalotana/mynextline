@@ -368,7 +368,6 @@ export function CoachRoom({
             <span className={`live-dot${listening ? " on" : ""}`} />
             {listening ? "Listening" : ending ? "Ending" : "Not recording"}
             <span className="coach-timer">{mm}:{ss}</span>
-            <span className="muted small">{remainingMinutes} min left</span>
           </div>
           <h1>{title}</h1>
           <p className="muted small">

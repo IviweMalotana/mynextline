@@ -26,10 +26,9 @@ export default function DownloadPage() {
             whatsmynextline
           </Link>
           <nav className="site-links" aria-label="Primary">
-            <Link href="/#pricing">Pricing</Link>
             <Link href="/login">Sign in</Link>
             <Link href="/register" className="btn small">
-              Start free
+              Create account
             </Link>
           </nav>
         </header>
@@ -122,12 +121,12 @@ export default function DownloadPage() {
       <section className="site-panel site-section">
         <h2>Ready when you are</h2>
         <p style={{ maxWidth: 640 }}>
-          Start with 14 days and 60 coached minutes, no card. Upload a pricing
-          sheet, choose a playbook, and make the next call.
+          Free to use. Upload a pricing sheet, choose a playbook, and make the
+          next call.
         </p>
         <div className="hero-actions" style={{ justifyContent: "flex-start" }}>
           <Link href="/register" className="btn">
-            Start the free trial
+            Create an account
           </Link>
           <Link href="/login" className="btn secondary">
             Sign in
@@ -137,8 +136,7 @@ export default function DownloadPage() {
 
       <footer style={{ padding: "0 24px 40px", textAlign: "center" }}>
         <p style={{ color: "var(--faint)", fontSize: 12 }}>
-          <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link> ·{" "}
-          <Link href="/refunds">Refunds</Link>
+          <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link>
         </p>
       </footer>
     </div>

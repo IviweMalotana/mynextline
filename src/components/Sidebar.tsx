@@ -9,7 +9,6 @@ const NAV = [
   { href: "/app/sessions", label: "Calls" },
   { href: "/app/documents", label: "Company files" },
   { href: "/app/playbook", label: "Playbook" },
-  { href: "/app/billing", label: "Plan & usage" },
   { href: "/app/settings", label: "Settings" },
 ] as const;
 
@@ -24,12 +23,10 @@ export function Sidebar({
   companyName,
   user,
   isAdmin,
-  meter,
 }: {
   companyName: string;
   user: { name: string | null; email: string };
   isAdmin: boolean;
-  meter?: { remaining: number; limit: number; percent: number; blocked: boolean };
 }) {
   const pathname = usePathname();
   const active = (href: string) =>
@@ -41,7 +38,7 @@ export function Sidebar({
     <aside className="sidebar">
       <div className="sidebar-logo">
         <Link href="/app/coach" className="brand">
-          <span className="brand-mark" aria-hidden>⌁</span> whatsmynextline
+          whatsmynextline
         </Link>
         <div style={{ marginTop: 6, color: "var(--faint)", fontSize: 11.5 }}>
           {companyName}
@@ -61,23 +58,8 @@ export function Sidebar({
         ))}
       </div>
 
-      {meter && (
-        <Link href="/app/billing" className="sidebar-meter">
-          <span className="sidebar-meter-top">
-            <span>{meter.blocked ? "Out of minutes" : "Minutes left"}</span>
-            <strong>{meter.remaining}</strong>
-          </span>
-          <span className="sidebar-meter-bar">
-            <span
-              className={meter.percent >= 90 ? "danger" : undefined}
-              style={{ width: `${meter.percent}%` }}
-            />
-          </span>
-          <span className="sidebar-meter-sub">
-            {meter.limit.toLocaleString("en-GB")} min this period
-          </span>
-        </Link>
-      )}
+
+
 
       <div className="sidebar-section">
         <div className="sidebar-label">Quick start</div>

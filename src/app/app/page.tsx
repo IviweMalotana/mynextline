@@ -3,9 +3,7 @@ import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { usageState } from "@/lib/billing";
 import { rollPeriod } from "@/lib/meter";
-import { planFor } from "@/lib/plans";
-import { DEFAULT_PLAYBOOK } from "@/lib/coaching/playbook";
-import { maybeSendAccountEmails } from "@/lib/notifications";
+import { planFor } from "@/lib/plans";import { DEFAULT_PLAYBOOK } from "@/lib/coaching/playbook";
 import { UploadForm } from "@/components/UploadForm";
 
 export const dynamic = "force-dynamic";
@@ -48,12 +46,6 @@ export default async function Dashboard() {
     ]);
 
   if (!company) return null;
-  const account = await db.user.findUnique({
-    where: { id: user.id },
-    select: { emailVerifiedAt: true },
-  });
-  const needsEmailVerification =
-    company.plan === "trial" && !account?.emailVerifiedAt;
   const usage = usageState(company);
   const plan = planFor(company.plan);
 
@@ -84,9 +76,6 @@ export default async function Dashboard() {
   ];
   const setupDone = setupSteps.filter((s) => s.done).length;
 
-  // Lifecycle email is sent lazily here so no scheduler is needed.
-  await maybeSendAccountEmails(user.companyId).catch(() => {});
-
   return (
     <div>
       <div className="page-head">
@@ -103,39 +92,11 @@ export default async function Dashboard() {
         </Link>
       </div>
 
-      {needsEmailVerification && (
-        <div className="notice" style={{ marginBottom: 16 }}>
-          Confirm your email before your trial calls can start.{" "}
-          <Link href="/app/verify">Send the link again</Link>.
-        </div>
-      )}
 
-      {company.plan === "trial" && !localEdition && (
-        <div className="notice" style={{ marginBottom: 16 }}>
-          Free trial · {usage.remaining} of {usage.limit} minutes left
-          {company.trialEndsAt
-            ? ` · ends ${company.trialEndsAt.toLocaleDateString("en-GB")}`
-            : ""}
-          . <Link href="/app/billing" className="btn-link">See plans</Link>
-        </div>
-      )}
 
-      {(usage.pastDue || usage.graceExpired) && (
-        <div className="notice" style={{ marginBottom: 16 }}>
-          <strong>
-            {usage.graceExpired
-              ? "Payment failed and the grace period has ended."
-              : "Payment failed."}
-          </strong>{" "}
-          {usage.pastDue && usage.graceEndsAt
-            ? `Coaching stops on ${usage.graceEndsAt.toLocaleDateString("en-GB")}. `
-            : ""}
-          <a className="btn-link" href="/api/billing/manage">
-            Update your card
-          </a>
-          .
-        </div>
-      )}
+
+
+
 
       <div className="stat-grid">
         <div className="stat-card">

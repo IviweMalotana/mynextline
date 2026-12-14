@@ -1,5 +1,3 @@
-import { isTrialExpired, planFor } from "./plans";
-
 /** Days a workspace keeps access after a failed payment before it is paused. */
 export const GRACE_DAYS = 5;
 
@@ -37,37 +35,23 @@ export function usageState(company: {
   minutesUsed: number;
   paymentFailedAt?: Date | null;
 }): UsageState {
-  const plan = planFor(company.plan);
-  const included = company.monthlyMinutes || plan.minutes;
-  const bonus = company.bonusMinutes;
-  const carry = company.carryOverMinutes;
-  const limit = Math.max(0, included + bonus + carry);
-  const used = Math.max(0, company.minutesUsed);
-  const trialExpired = plan.id === "trial" && isTrialExpired(company.trialEndsAt);
-  const paused = company.plan === "paused";
-  const remaining = Math.max(0, limit - used);
-
-  const pastDueAt = company.paymentFailedAt ?? null;
-  const graceEndsAt = pastDueAt
-    ? new Date(pastDueAt.getTime() + GRACE_DAYS * 24 * 60 * 60 * 1000)
-    : null;
-  const graceExpired = Boolean(graceEndsAt && graceEndsAt.getTime() < Date.now());
-
+  // The product is free and unmetered for the customer. Usage is still recorded
+  // for the owner's provider-cost view, but nothing is gated or billed.
   return {
-    planName: paused ? "Paused" : plan.name,
-    planId: plan.id,
-    included,
-    bonus,
-    carry,
-    limit,
-    used,
-    remaining,
-    trialExpired,
-    paused,
-    pastDue: Boolean(pastDueAt) && !graceExpired && !paused,
-    graceExpired,
-    graceEndsAt,
-    blocked: paused || trialExpired || remaining <= 0 || graceExpired,
-    percent: limit > 0 ? Math.min(100, Math.round((used / limit) * 100)) : 100,
+    planName: "Free",
+    planId: "free",
+    included: 0,
+    bonus: 0,
+    carry: 0,
+    limit: 0,
+    used: Math.max(0, company.minutesUsed),
+    remaining: Number.MAX_SAFE_INTEGER,
+    trialExpired: false,
+    blocked: false,
+    paused: false,
+    pastDue: false,
+    graceExpired: false,
+    graceEndsAt: null,
+    percent: 0,
   };
 }

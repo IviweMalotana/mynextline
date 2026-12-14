@@ -3,33 +3,16 @@
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/guards";
-import { usageState } from "@/lib/billing";
 import { rollPeriod } from "@/lib/meter";
 import { ensurePlaybook } from "@/lib/coaching/playbook";
-import { trialNeedsVerification } from "@/lib/verification";
-import { trialCallState } from "@/lib/trial";
 
-/** Start a live coaching call. Blocked when the plan has no minutes left. */
+/** Start a live coaching call. Free and unmetered. */
 export async function startCoaching(formData: FormData): Promise<void> {
   const user = await requireUser();
   await rollPeriod(user.companyId);
 
   const company = await db.company.findUnique({ where: { id: user.companyId } });
   if (!company) redirect("/login");
-
-  if (await trialNeedsVerification(user.id, company.plan)) {
-    redirect("/app/verify");
-  }
-
-  const state = usageState(company);
-  if (state.blocked) {
-    redirect(state.paused ? "/app/billing?paused=1" : "/app/billing?limit=1");
-  }
-
-  const trial = await trialCallState(user.companyId);
-  if (!trial.allowed) {
-    redirect("/app/billing?trialcalls=1");
-  }
 
   const customerName = String(formData.get("customerName") ?? "").trim() || null;
   const title =
