@@ -16,6 +16,10 @@ interface Line {
   text: string;
 }
 
+/** A hard ceiling on model calls for one call, so a stuck transcript cannot
+ *  spend a wallet on its own. A busy hour of real conversation needs far less. */
+const MAX_CUES_PER_CALL = 120;
+
 interface DeepgramMessage {
   type?: string;
   is_final?: boolean;
@@ -64,6 +68,7 @@ export function CoachRoom({
   const pendingRef = useRef("");
   const pendingWordsRef = useRef(0);
   const lastCoachRef = useRef(0);
+  const cueCountRef = useRef(0);
   const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startedAtRef = useRef<number | null>(null);
 
@@ -115,11 +120,30 @@ export function CoachRoom({
     const text = pendingRef.current.trim();
     if (!text) return;
 
+    if (cueCountRef.current >= MAX_CUES_PER_CALL) {
+      setError("Cue limit reached for this call. The transcript keeps saving.");
+      pendingRef.current = "";
+      pendingWordsRef.current = 0;
+      return;
+    }
+
     const since = Date.now() - lastCoachRef.current;
-    // A short utterance is not worth a model call, but a question is, and a
-    // long gap without a cue is. Otherwise wait for the next segment.
-    const urgent = force || /\?\s*$/.test(text) || pendingWordsRef.current >= 8 || since > 5000;
-    if (!urgent) {
+    const hasClient = /(^|\s)Client:/.test(text);
+    const words = text
+      .replace(/^(You|Client|Speaker \d+):\s*/gm, "")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean).length;
+    const urgent = force || /\?\s*$/.test(text) || since > 5000;
+    const stale = since > 9000;
+
+    // Nothing new from the client yet: wait for them instead of spending a
+    // turn on the rep's own line.
+    if (!hasClient && !force) return;
+
+    // "Okay", "mm-hm" and "thanks" do not need a model call, but a long silence
+    // means the conversation has moved on and a short line can still matter.
+    if (!urgent || (words < 4 && !/\?/.test(text) && !stale)) {
       scheduleFlush(Math.max(700, 5000 - since));
       return;
     }
@@ -127,6 +151,7 @@ export function CoachRoom({
     pendingRef.current = "";
     pendingWordsRef.current = 0;
     lastCoachRef.current = Date.now();
+    cueCountRef.current += 1;
     await requestCoach(text);
   }
 

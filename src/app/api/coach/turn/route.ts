@@ -98,6 +98,17 @@ export async function POST(req: Request) {
     );
   }
 
+  // A hard per-call ceiling on model spend, independent of the client.
+  const cueCount = await db.message.count({
+    where: { sessionId, role: "assistant" },
+  });
+  if (cueCount >= 200) {
+    return NextResponse.json(
+      { error: "This call has reached its cue limit." },
+      { status: 429, headers: cors }
+    );
+  }
+
   await db.message.create({
     data: { sessionId, role: "client", content: text },
   });
