@@ -40,3 +40,6 @@ demo/frames/
 demo/stills/
 demo/.chrome-profile/
 demo/whatsmynextline-demo.mp4
+
+# Local build/scratch output.
+tmp/
