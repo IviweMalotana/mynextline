@@ -1,8 +1,8 @@
 {
-  "name": "mynextline",
-  "version": "0.3.0",
+  "name": "whatsmynextline",
+  "version": "0.4.0",
   "private": true,
-  "description": "mynextline - upload company files, ask customer questions, get grounded answers with citations.",
+  "description": "whatsmynextline - upload company files, ask customer questions, get grounded answers with citations.",
   "engines": {
     "node": ">=20.9"
   },

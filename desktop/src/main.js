@@ -16,7 +16,7 @@ const fs = require("node:fs");
 const net = require("node:net");
 const path = require("node:path");
 
-const APP_NAME = "mynextline";
+const APP_NAME = "whatsmynextline";
 const APP_ID = "com.salesassist.desktop";
 const DEV_URL = "http://localhost:3000";
 
@@ -124,7 +124,7 @@ function serverRoot() {
 }
 
 function databasePath() {
-  return path.join(app.getPath("userData"), "mynextline.db");
+  return path.join(app.getPath("userData"), "whatsmynextline.db");
 }
 
 function logPath() {
@@ -399,7 +399,7 @@ function handleServerExit(code, signal) {
   const options = {
     type: "error",
     title: APP_NAME,
-    message: "The local mynextline server stopped.",
+    message: "The local whatsmynextline server stopped.",
     detail,
     buttons: ["Restart", "Open log", "Quit"],
     defaultId: 0,
@@ -437,7 +437,7 @@ function showStartupError(error) {
   const options = {
     type: "error",
     title: APP_NAME,
-    message: "mynextline could not start.",
+    message: "whatsmynextline could not start.",
     detail: `${error.message}\n\nLog: ${logPath()}`,
     buttons: ["Open settings", "Open log", "Quit"],
     defaultId: 0,
@@ -501,7 +501,7 @@ async function showLoadError(targetUrl, description) {
   const options = {
     type: "error",
     title: `Cannot reach ${APP_NAME}`,
-    message: "The mynextline window could not load.",
+    message: "The whatsmynextline window could not load.",
     detail: `${targetUrl}\n\n${description}\n\nLog: ${logPath()}`,
     buttons: local
       ? ["Retry", "Open server log", "Open settings", "Quit"]
@@ -616,7 +616,7 @@ function createMainWindow(targetUrl) {
     const options = {
       type: "error",
       title: APP_NAME,
-      message: "The mynextline window stopped unexpectedly.",
+      message: "The whatsmynextline window stopped unexpectedly.",
       buttons: ["Reload", "Quit"],
       defaultId: 0,
       cancelId: 1,
@@ -721,7 +721,7 @@ function configurePermissions() {
 function configureDownloads() {
   session.defaultSession.on("will-download", (_event, item) => {
     const filename = path.basename(
-      item.getFilename() || "mynextline-download"
+      item.getFilename() || "whatsmynextline-download"
     );
     const options = {
       defaultPath: path.join(app.getPath("downloads"), filename),

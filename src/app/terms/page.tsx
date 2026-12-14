@@ -2,23 +2,23 @@ import Link from "next/link";
 import { legal } from "@/lib/legal";
 
 export const metadata = {
-  title: "Terms of service · mynextline",
+  title: "Terms of service · whatsmynextline",
 };
 
 export default function TermsPage() {
   return (
     <main className="legal-page">
       <Link href="/" className="btn-link">
-        ← Back to mynextline
+        ← Back to whatsmynextline
       </Link>
       <h1>Terms of service</h1>
       <p className="legal-meta">
         Last updated {legal.updated} · Operated by {legal.entity}
       </p>
 
-      <h2>1. What mynextline is</h2>
+      <h2>1. What whatsmynextline is</h2>
       <p>
-        mynextline listens to a sales call, transcribes it, and suggests lines
+        whatsmynextline listens to a sales call, transcribes it, and suggests lines
         the salesperson can say next. It also answers questions from files you
         upload. It is a coaching aid. It is not legal, financial, medical or
         professional advice, and it can be wrong. Check anything important
@@ -77,14 +77,14 @@ export default function TermsPage() {
       <h2>6. Recording and consent</h2>
       <p>
         You must have the legal right to record and transcribe every call you
-        put through mynextline. Depending on where you and the other party
+        put through whatsmynextline. Depending on where you and the other party
         are, that may require their consent. You are responsible for obtaining
         it. Do not use the service to record anyone unlawfully.
       </p>
 
       <h2>7. Acceptable use</h2>
       <p>
-        Do not use mynextline to break the law, to harass anyone, to upload
+        Do not use whatsmynextline to break the law, to harass anyone, to upload
         material you have no right to, or to attack or overload the service. We
         may suspend an account that does.
       </p>

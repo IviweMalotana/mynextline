@@ -3,7 +3,7 @@
  * per deployment without editing copy.
  */
 export const legal = {
-  product: "mynextline",
+  product: "whatsmynextline",
   entity: process.env.LEGAL_ENTITY ?? "Be Different Packaging",
   email: process.env.LEGAL_EMAIL ?? "georgie@bedifferentpackaging.com",
   jurisdiction: process.env.LEGAL_JURISDICTION ?? "South Africa",

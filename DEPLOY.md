@@ -1,13 +1,13 @@
-# Deploying mynextline
+# Deploying whatsmynextline
 
-mynextline is a standard Next.js app with a Postgres database. There is no
+whatsmynextline is a standard Next.js app with a Postgres database. There is no
 background worker and no Chromium, so either of these shapes works.
 
 ## Shape A - Vercel (recommended)
 
 1. Push this repo to GitHub.
 2. In Vercel, **Add New â†’ Project â†’ Import Git Repository** and pick
-   `mynextline`.
+   `whatsmynextline`.
 3. Framework preset: **Next.js**. Leave the build command alone; `vercel.json`
    switches Prisma to Postgres, generates the client, applies the schema and
    builds.
@@ -24,7 +24,7 @@ background worker and no Chromium, so either of these shapes works.
 
 5. Deploy. The first build applies the schema.
 
-Vercel Postgres, Neon or Supabase all work. mynextline only uses ordinary
+Vercel Postgres, Neon or Supabase all work. whatsmynextline only uses ordinary
 Postgres tables; it does not require pgvector.
 
 ## Shape B - one Railway service
@@ -83,7 +83,7 @@ Dashboard steps:
    endpoint (`https://baton-production-*.up.railway.app/api/webhooks/paystack`).
    Baton owns the shared account's webhook; set
    `PAYSTACK_FORWARD_WEBHOOK_URL=https://your-app.example.com/api/paystack/webhook`
-   on the Baton service so every verified event is mirrored here. mynextline
+   on the Baton service so every verified event is mirrored here. whatsmynextline
    records non-Sales events as `mirrored` and never forwards them back.
 3. Copy the secret key into `PAYSTACK_SECRET_KEY` and each plan code into the six
    variables. `APP_URL` must be the public origin: it is used for the checkout
@@ -191,10 +191,10 @@ Before sharing the installer:
 1. Sign it, or expect SmartScreen warnings. electron-builder reads `CSC_LINK`
    and `CSC_KEY_PASSWORD`. `/download` explains "More info → Run anyway" until
    then.
-2. Smoke test `desktop/release/win-unpacked/mynextline.exe`: it opens the
+2. Smoke test `desktop/release/win-unpacked/whatsmynextline.exe`: it opens the
    hosted sign-in page, and **File → Use this PC** serves
    `http://127.0.0.1:43123` after keys are entered and quits cleanly.
-3. Check `%APPDATA%\mynextline\server.log` if local mode fails to start.
+3. Check `%APPDATA%\whatsmynextline\server.log` if local mode fails to start.
 4. Set `DOWNLOAD_URL` on the host to the published installer so `/download`
    shows the button.
 

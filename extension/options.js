@@ -79,7 +79,7 @@ form.addEventListener("submit", async (event) => {
     await chrome.storage.sync.set({ appUrl });
     input.value = appUrl;
     setStatus(
-      "Saved. Open your call tab, then click the mynextline toolbar icon.",
+      "Saved. Open your call tab, then click the whatsmynextline toolbar icon.",
       "ok"
     );
   } catch {
@@ -125,7 +125,7 @@ openApp.addEventListener("click", async () => {
   try {
     await chrome.storage.sync.set({ appUrl });
     await chrome.tabs.create({ url: appUrl });
-    setStatus("Opened mynextline in a new tab.", "ok");
+    setStatus("Opened whatsmynextline in a new tab.", "ok");
   } catch {
     setStatus("Could not open the app.", "error");
   }

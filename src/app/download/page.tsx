@@ -2,12 +2,12 @@ import Link from "next/link";
 import { env } from "@/lib/env";
 
 export const metadata = {
-  title: "mynextline for Windows · mynextline",
+  title: "whatsmynextline for Windows · whatsmynextline",
   description:
-    "Download the mynextline desktop app for Windows. Sign in with your account and get coached on live calls.",
+    "Download the whatsmynextline desktop app for Windows. Sign in with your account and get coached on live calls.",
 };
 
-const VERSION = "0.3.0";
+const VERSION = "0.4.0";
 
 // DOWNLOAD_URL can change without a code change, so read it per request rather
 // than baking it into a static page at build time.
@@ -20,9 +20,8 @@ export default function DownloadPage() {
     <div className="site">
       <section className="site-panel">
         <header className="site-nav">
-          <Link href="/" className="brand" aria-label="mynextline home">
-            <span className="brand-dot" aria-hidden />
-            mynextline
+          <Link href="/" className="brand" aria-label="whatsmynextline home">
+            whatsmynextline
           </Link>
           <nav className="site-links" aria-label="Primary">
             <Link href="/#pricing">Pricing</Link>
@@ -37,10 +36,10 @@ export default function DownloadPage() {
           <div className="hero-mark" aria-hidden>
             ⌁
           </div>
-          <h1>mynextline for Windows.</h1>
+          <h1>whatsmynextline for Windows.</h1>
           <p className="lede">
             The same live coach, in its own window so it stays out of your
-            browser tabs. Sign in with your mynextline account — there is
+            browser tabs. Sign in with your whatsmynextline account — there is
             nothing else to install or configure.
           </p>
 
@@ -68,7 +67,7 @@ export default function DownloadPage() {
         <div className="trust" aria-label="Works with">
           <span>Windows 10/11</span>
           <span>Microphone access</span>
-          <span>Your mynextline account</span>
+          <span>Your whatsmynextline account</span>
         </div>
       </section>
 
@@ -78,7 +77,7 @@ export default function DownloadPage() {
           <article className="feature">
             <h3>1. Run the installer</h3>
             <p>
-              Open <strong>mynextline-Setup-{VERSION}.exe</strong> and follow the
+              Open <strong>whatsmynextline-Setup-{VERSION}.exe</strong> and follow the
               prompts. It installs for your Windows user, so it does not need
               administrator rights.
             </p>
@@ -93,7 +92,7 @@ export default function DownloadPage() {
           <article className="feature">
             <h3>3. Allow the microphone</h3>
             <p>
-              Windows asks once. mynextline only listens while a call is
+              Windows asks once. whatsmynextline only listens while a call is
               running, and audio is never written to disk.
             </p>
           </article>

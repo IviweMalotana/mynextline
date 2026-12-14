@@ -1,9 +1,9 @@
 {
-  "name": "mynextline-desktop",
-  "version": "0.3.0",
+  "name": "whatsmynextline-desktop",
+  "version": "0.4.0",
   "private": true,
-  "description": "Windows desktop shell for mynextline",
-  "author": "mynextline",
+  "description": "Windows desktop shell for whatsmynextline",
+  "author": "whatsmynextline",
   "license": "UNLICENSED",
   "main": "src/main.js",
   "engines": {
@@ -21,9 +21,9 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "com.mynextline.desktop",
-    "productName": "mynextline",
-    "copyright": "Copyright © mynextline",
+    "appId": "com.whatsmynextline.desktop",
+    "productName": "whatsmynextline",
+    "copyright": "Copyright © whatsmynextline",
     "directories": {
       "output": "release",
       "buildResources": "build"
@@ -44,7 +44,7 @@
     ],
     "npmRebuild": false,
     "publish": null,
-    "artifactName": "mynextline-Setup-${version}.${ext}",
+    "artifactName": "whatsmynextline-Setup-${version}.${ext}",
     "win": {
       "target": [
         {
@@ -61,7 +61,7 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "mynextline"
+      "shortcutName": "whatsmynextline"
     }
   }
 }

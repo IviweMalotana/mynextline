@@ -1,7 +1,7 @@
-# mynextline Coach — privacy
+# whatsmynextline Coach — privacy
 
-mynextline Coach captures a browser call only while you have pressed **Start
-coaching**, and sends it to the mynextline server you configured.
+whatsmynextline Coach captures a browser call only while you have pressed **Start
+coaching**, and sends it to the whatsmynextline server you configured.
 
 ## What the extension accesses
 
@@ -9,13 +9,13 @@ coaching**, and sends it to the mynextline server you configured.
   only when you press Start and stops when you press Stop or the call ends.
 - **Your microphone**, with your permission, so your side of the call is in the
   transcript.
-- **The mynextline session cookie** for the server you configured, so the
+- **The whatsmynextline session cookie** for the server you configured, so the
   extension can act as you without asking for a password.
 - **Local storage** for that server address and UI preferences.
 
 ## What it sends and where
 
-Audio is mixed and streamed to the mynextline server you entered (for example
+Audio is mixed and streamed to the whatsmynextline server you entered (for example
 `https://sales.bedifferentpackaging.com`). That server sends the audio to its
 transcription provider and returns the transcript and coaching cues. The audio
 itself is not stored.
@@ -32,13 +32,13 @@ content on the sites you visit.
 | `offscreen` | Mix tab and microphone audio in a background document. |
 | `sidePanel` | Show coaching cues next to the call. |
 | `storage` | Remember your server address. |
-| `cookies` | Read the mynextline session token from your configured server. |
+| `cookies` | Read the whatsmynextline session token from your configured server. |
 | Optional host access | Required to call your server; requested for that origin only. |
 
 ## Data you control
 
 Press Stop to end a session. Remove the extension to delete its local storage.
-Workspace data (transcripts, cues, files) lives in your mynextline account and
+Workspace data (transcripts, cues, files) lives in your whatsmynextline account and
 is governed by the [privacy policy](https://sales.bedifferentpackaging.com/privacy).
 
 ## Contact

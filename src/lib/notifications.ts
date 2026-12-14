@@ -42,8 +42,8 @@ export async function maybeSendAccountEmails(companyId: string): Promise<void> {
           to: email,
           subject:
             daysLeft === 0
-              ? "Your mynextline trial ends today"
-              : `Your mynextline trial ends in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`,
+              ? "Your whatsmynextline trial ends today"
+              : `Your whatsmynextline trial ends in ${daysLeft} day${daysLeft === 1 ? "" : "s"}`,
           text: [
             `Hi ${membership?.user.name?.split(" ")[0] ?? "there"},`,
             "",
