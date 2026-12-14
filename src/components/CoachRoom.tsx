@@ -64,6 +64,7 @@ export function CoachRoom({
   const pendingRef = useRef("");
   const pendingWordsRef = useRef(0);
   const lastCoachRef = useRef(0);
+  const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startedAtRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -78,6 +79,7 @@ export function CoachRoom({
 
   useEffect(() => {
     return () => {
+      if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
       try {
         recorderRef.current?.stop();
       } catch {
@@ -112,13 +114,28 @@ export function CoachRoom({
   async function flush(force = false) {
     const text = pendingRef.current.trim();
     if (!text) return;
-    if (!force && pendingWordsRef.current < 20 && Date.now() - lastCoachRef.current < 20000) {
+
+    const since = Date.now() - lastCoachRef.current;
+    // A short utterance is not worth a model call, but a question is, and a
+    // long gap without a cue is. Otherwise wait for the next segment.
+    const urgent = force || /\?\s*$/.test(text) || pendingWordsRef.current >= 8 || since > 5000;
+    if (!urgent) {
+      scheduleFlush(Math.max(700, 5000 - since));
       return;
     }
+
     pendingRef.current = "";
     pendingWordsRef.current = 0;
     lastCoachRef.current = Date.now();
     await requestCoach(text);
+  }
+
+  function scheduleFlush(delay = 350) {
+    if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
+    flushTimerRef.current = setTimeout(() => {
+      flushTimerRef.current = null;
+      void flush();
+    }, delay);
   }
 
   function handleTranscript(data: DeepgramMessage) {
@@ -142,7 +159,7 @@ export function CoachRoom({
       setInterim("");
       pendingRef.current = `${pendingRef.current} ${who}: ${text}`.trim();
       pendingWordsRef.current += text.split(/\s+/).length;
-      void flush();
+      scheduleFlush();
     } else {
       setInterim(text);
     }

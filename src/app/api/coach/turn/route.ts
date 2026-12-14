@@ -15,14 +15,14 @@ export async function OPTIONS(req: Request) {
 }
 
 // Typed turns cost model tokens even though they do not stream audio, so they
-// get their own budget: one every 1.5s, at most 20 a minute per workspace.
+// get their own budget: one a second, at most 30 a minute per workspace.
 const turnLog = new Map<string, number[]>();
 
 function checkTurnBudget(companyId: string): { ok: boolean; retryAfter: number } {
   const now = Date.now();
   const windowMs = 60_000;
-  const maxTurns = 20;
-  const minGapMs = 1500;
+  const maxTurns = 30;
+  const minGapMs = 1000;
 
   const recent = (turnLog.get(companyId) ?? []).filter((t) => now - t < windowMs);
   const last = recent[recent.length - 1] ?? 0;

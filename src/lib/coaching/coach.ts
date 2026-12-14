@@ -44,17 +44,17 @@ export async function coachTurn(args: {
   /** Tests and evals supply facts directly instead of reading the database. */
   factsOverride?: string;
 }): Promise<CoachResult> {
-  const recent = args.transcript.slice(-14).join("\n").slice(-6000);
+  const recent = args.transcript.slice(-10).join("\n").slice(-4500);
 
   let facts: string;
   if (args.factsOverride !== undefined) {
-    facts = args.factsOverride.slice(0, 5000);
+    facts = args.factsOverride.slice(0, 3500);
   } else {
     const chunks = await retrieve(args.companyId, args.transcript.slice(-4).join(" "), 4);
     facts = chunks
       .map((c) => `${c.documentName}: ${excerpt(c.text, 700)}`)
       .join("\n\n")
-      .slice(0, 5000);
+      .slice(0, 3500);
   }
 
   if (!features.ai) {
@@ -78,7 +78,7 @@ ${facts || "(no files uploaded)"}
 
 Coaching playbook:
 """
-${args.playbook.slice(0, 7000)}
+${args.playbook.slice(0, 5000)}
 """
 
 What should the rep do next?`;
@@ -131,7 +131,7 @@ async function deepSeek(user: string): Promise<{ text: string; tokensIn: number;
     body: JSON.stringify({
       model: env.DEEPSEEK_MODEL,
       temperature: 0.3,
-      max_tokens: 400,
+      max_tokens: 260,
       messages: [
         { role: "system", content: SYSTEM },
         { role: "user", content: user },
@@ -160,7 +160,7 @@ async function anthropic(user: string): Promise<{ text: string; tokensIn: number
     },
     body: JSON.stringify({
       model: env.ANTHROPIC_MODEL,
-      max_tokens: 400,
+      max_tokens: 260,
       system: SYSTEM,
       messages: [{ role: "user", content: user }],
     }),
