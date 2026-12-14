@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { features, env } from "@/lib/env";
 import { logout } from "@/app/actions/auth";
 import { DeleteWorkspaceForm } from "./DeleteWorkspaceForm";
+import { ChangePasswordForm } from "./ChangePasswordForm";
 
 export const dynamic = "force-dynamic";
 
@@ -123,6 +124,15 @@ export default async function SettingsPage() {
               Sign out
             </button>
           </form>
+        </div>
+      </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <h2>Password</h2>
+        </div>
+        <div className="panel-body">
+          <ChangePasswordForm />
         </div>
       </div>
 

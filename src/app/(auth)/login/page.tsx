@@ -1,18 +1,25 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useFormState } from "react-dom";
 import { login, enterDemo, type ActionState } from "@/app/actions/auth";
 import { SubmitButton } from "@/components/SubmitButton";
 
 export default function LoginPage() {
   const [state, action] = useFormState<ActionState, FormData>(login, undefined);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("reset")) {
+      setNotice("Password changed. Sign in with the new one.");
+    }
+  }, []);
 
   return (
     <div className="auth-page">
       <div className="auth-panel">
-        <Link href="/" className="brand auth-brand">
-          <span className="brand-mark" aria-hidden>⌁</span> whatsmynextline
+        <Link href="/" className="brand auth-brand"> whatsmynextline
         </Link>
 
         <div className="auth-heading">
@@ -21,6 +28,11 @@ export default function LoginPage() {
         </div>
 
         <div className="auth-card">
+          {notice && (
+            <div className="notice" style={{ marginBottom: 14 }}>
+              {notice}
+            </div>
+          )}
           <form action={action}>
             <div className="field">
               <label htmlFor="email">Email</label>
@@ -30,6 +42,9 @@ export default function LoginPage() {
               <label htmlFor="password">Password</label>
               <input id="password" name="password" type="password" autoComplete="current-password" required />
             </div>
+            <p className="small" style={{ margin: "-4px 0 12px", textAlign: "right" }}>
+              <Link href="/forgot">Forgot password?</Link>
+            </p>
             {state?.error && <div className="error">{state.error}</div>}
             <SubmitButton pendingText="Signing in...">Sign in</SubmitButton>
           </form>

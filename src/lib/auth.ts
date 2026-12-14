@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import crypto from "node:crypto";
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
 import { env } from "./env";
@@ -52,6 +53,16 @@ export async function hashPassword(password: string): Promise<string> {
 
 export async function verifyPassword(password: string, hash: string): Promise<boolean> {
   return bcrypt.compare(password, hash);
+}
+
+/** A fresh reset token. Only the hash is persisted. */
+export function createResetToken(): { token: string; hash: string } {
+  const token = crypto.randomBytes(32).toString("base64url");
+  return { token, hash: resetTokenHash(token) };
+}
+
+export function resetTokenHash(token: string): string {
+  return crypto.createHash("sha256").update(token).digest("hex");
 }
 
 export async function createSession(payload: { userId: string; email: string }): Promise<void> {
