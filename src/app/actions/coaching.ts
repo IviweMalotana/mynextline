@@ -52,3 +52,19 @@ export async function startCoaching(formData: FormData): Promise<void> {
 
   redirect(`/app/coach/${session.id}`);
 }
+
+/**
+ * Record which diarized speaker is the rep for this call. Cues are aimed at
+ * "You" once this is set, instead of asking the model to guess who is selling.
+ */
+export async function setSpeakerRole(
+  sessionId: string,
+  role: number | null
+): Promise<void> {
+  const user = await requireUser();
+  if (role !== null && role !== 0 && role !== 1) return;
+  await db.session.updateMany({
+    where: { id: sessionId, companyId: user.companyId, mode: "coach" },
+    data: { speakerRole: role },
+  });
+}

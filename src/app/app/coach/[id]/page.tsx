@@ -34,6 +34,7 @@ export default async function CoachSessionPage({
       customerName={session.customerName}
       deepgramEnabled={features.deepgram}
       remainingMinutes={usage.remaining}
+      initialSpeakerRole={session.speakerRole ?? null}
     />
   );
 }

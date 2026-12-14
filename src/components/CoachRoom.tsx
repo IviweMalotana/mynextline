@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { setSpeakerRole } from "@/app/actions/coaching";
 
 interface Cue {
   kind: string;
@@ -32,12 +33,14 @@ export function CoachRoom({
   customerName,
   deepgramEnabled,
   remainingMinutes,
+  initialSpeakerRole,
 }: {
   sessionId: string;
   title: string;
   customerName: string | null;
   deepgramEnabled: boolean;
   remainingMinutes: number;
+  initialSpeakerRole: number | null;
 }) {
   const router = useRouter();
   const [listening, setListening] = useState(false);
@@ -50,6 +53,9 @@ export function CoachRoom({
   const [cues, setCues] = useState<Cue[]>([]);
   const [seconds, setSeconds] = useState(0);
   const [typed, setTyped] = useState("");
+  const [repSpeaker, setRepSpeaker] = useState<number | null>(initialSpeakerRole);
+  const repSpeakerRef = useRef<number | null>(initialSpeakerRole);
+  const [askSpeaker, setAskSpeaker] = useState(initialSpeakerRole === null);
 
   const audioRef = useRef<ReadableStreamDefaultController<Uint8Array> | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -123,7 +129,15 @@ export function CoachRoom({
 
     if (data.is_final) {
       const speaker = alt?.words?.[0]?.speaker;
-      const who = speaker === undefined ? "Client" : `Speaker ${speaker + 1}`;
+      const role = repSpeakerRef.current;
+      const who =
+        speaker === undefined
+          ? "Client"
+          : role === null
+            ? `Speaker ${speaker + 1}`
+            : speaker === role
+              ? "You"
+              : "Client";
       setLines((prev) => [...prev, { who, text }]);
       setInterim("");
       pendingRef.current = `${pendingRef.current} ${who}: ${text}`.trim();
@@ -290,6 +304,20 @@ export function CoachRoom({
   const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
   const ss = String(seconds % 60).padStart(2, "0");
 
+  function chooseSpeaker(role: number) {
+    repSpeakerRef.current = role;
+    setRepSpeaker(role);
+    setAskSpeaker(false);
+    setLines((prev) =>
+      prev.map((line) =>
+        line.who.startsWith("Speaker ")
+          ? { ...line, who: line.who === `Speaker ${role + 1}` ? "You" : "Client" }
+          : line
+      )
+    );
+    void setSpeakerRole(sessionId, role);
+  }
+
   return (
     <div className="coach-room">
       <header className="coach-head">
@@ -341,6 +369,37 @@ export function CoachRoom({
           </a>
         </div>
       </header>
+
+      {listening && repSpeaker === null && askSpeaker && (
+        <div
+          className="notice"
+          style={{
+            display: "flex",
+            gap: 12,
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: 12,
+          }}
+        >
+          <span>Which speaker are you? Cues will be aimed at you.</span>
+          <span style={{ display: "flex", gap: 8 }}>
+            <button
+              type="button"
+              className="btn secondary small"
+              onClick={() => chooseSpeaker(0)}
+            >
+              Speaker 1
+            </button>
+            <button
+              type="button"
+              className="btn secondary small"
+              onClick={() => chooseSpeaker(1)}
+            >
+              Speaker 2
+            </button>
+          </span>
+        </div>
+      )}
 
       {error && <div className="error">{error}</div>}
 

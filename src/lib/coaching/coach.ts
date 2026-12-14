@@ -16,7 +16,9 @@ export interface CoachResult {
 }
 
 const SYSTEM = `You are a live sales coach listening to a call. You see the last part
-of a diarized transcript (speaker roles are not labelled, infer who is selling).
+of a diarized transcript. Lines may be labelled "You" (the rep) and "Client";
+when they are, aim the cue at "You". When lines are labelled "Speaker 1" and
+"Speaker 2", infer who is selling.
 
 Rules:
 - Give at most two cues. One is enough.

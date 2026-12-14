@@ -238,6 +238,8 @@ model Session {
   customerName String?
   // qa = ask the company files; coach = live call coaching.
   mode         String   @default("qa")
+  // Which diarized speaker is the rep (0 or 1). Null means "not chosen yet".
+  speakerRole  Int?
   durationSeconds Int   @default(0)
   endedAt      DateTime?
   createdAt    DateTime @default(now())
