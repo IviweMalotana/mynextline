@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/guards";
 import { usageState } from "@/lib/billing";
 import { rollPeriod } from "@/lib/meter";
 import { ensurePlaybook } from "@/lib/coaching/playbook";
+import { trialNeedsVerification } from "@/lib/verification";
 import { trialCallState } from "@/lib/trial";
 
 /** Start a live coaching call. Blocked when the plan has no minutes left. */
@@ -15,6 +16,10 @@ export async function startCoaching(formData: FormData): Promise<void> {
 
   const company = await db.company.findUnique({ where: { id: user.companyId } });
   if (!company) redirect("/login");
+
+  if (await trialNeedsVerification(user.id, company.plan)) {
+    redirect("/app/verify");
+  }
 
   const state = usageState(company);
   if (state.blocked) {

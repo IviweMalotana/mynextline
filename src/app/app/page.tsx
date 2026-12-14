@@ -48,6 +48,12 @@ export default async function Dashboard() {
     ]);
 
   if (!company) return null;
+  const account = await db.user.findUnique({
+    where: { id: user.id },
+    select: { emailVerifiedAt: true },
+  });
+  const needsEmailVerification =
+    company.plan === "trial" && !account?.emailVerifiedAt;
   const usage = usageState(company);
   const plan = planFor(company.plan);
 
@@ -96,6 +102,13 @@ export default async function Dashboard() {
           Start a call
         </Link>
       </div>
+
+      {needsEmailVerification && (
+        <div className="notice" style={{ marginBottom: 16 }}>
+          Confirm your email before your trial calls can start.{" "}
+          <Link href="/app/verify">Send the link again</Link>.
+        </div>
+      )}
 
       {company.plan === "trial" && !localEdition && (
         <div className="notice" style={{ marginBottom: 16 }}>

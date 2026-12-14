@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { usageState } from "@/lib/billing";
 import { ensurePlaybook } from "@/lib/coaching/playbook";
 import { trialCallState } from "@/lib/trial";
+import { trialNeedsVerification } from "@/lib/verification";
 import { corsHeaders, preflight } from "@/lib/http";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +56,16 @@ export async function POST(req: Request) {
         message: `The free trial includes ${trial.limit} calls. Upgrade to keep coaching.`,
       },
       { status: 402, headers: cors }
+    );
+  }
+
+  if (await trialNeedsVerification(user.id, company.plan)) {
+    return NextResponse.json(
+      {
+        error: "email_verification_required",
+        message: "Confirm your email address before starting trial calls.",
+      },
+      { status: 403, headers: cors }
     );
   }
 

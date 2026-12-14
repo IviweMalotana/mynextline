@@ -116,6 +116,7 @@ export async function seedDemoWorkspace(): Promise<boolean> {
       email: DEMO.email,
       name: DEMO.ownerName,
       passwordHash: await bcrypt.hash(DEMO.password, 10),
+      emailVerifiedAt: new Date(),
       memberships: {
         create: {
           role: "OWNER",

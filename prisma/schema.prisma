@@ -136,16 +136,32 @@ model User {
   lockedUntil  DateTime?
   // Bumped to revoke every existing session and extension token for this user.
   sessionVersion Int     @default(0)
+  // Null until the address is confirmed. Trials cannot start calls without it.
+  emailVerifiedAt DateTime?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   memberships Membership[]
   resets      PasswordReset[]
+  verifications EmailVerification[]
 }
 
 /// A single-use password reset link. Only the token hash is stored, so a
 /// database leak cannot be used to take over an account.
 model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String   @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+/// A single-use email confirmation link. Same hashing as PasswordReset.
+model EmailVerification {
   id        String   @id @default(cuid())
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)

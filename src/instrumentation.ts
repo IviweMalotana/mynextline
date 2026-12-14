@@ -21,4 +21,21 @@ export async function register() {
     const { upgradeLocalSchema } = await import("./lib/local-schema");
     await upgradeLocalSchema();
   }
+
+  // Email confirmation arrived after launch. Accounts that predate it are
+  // treated as confirmed so nobody is locked out; only new sign-ups must verify.
+  if (process.env.NODE_ENV === "production") {
+    try {
+      const { db } = await import("./lib/db");
+      await db.user.updateMany({
+        where: {
+          emailVerifiedAt: null,
+          createdAt: { lt: new Date("2026-12-14T00:00:00Z") },
+        },
+        data: { emailVerifiedAt: new Date() },
+      });
+    } catch (error) {
+      console.error("email verification backfill failed", error);
+    }
+  }
 }

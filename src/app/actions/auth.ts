@@ -15,6 +15,7 @@ import {
 } from "@/lib/auth";
 import { DEMO, seedDemoWorkspace } from "@/lib/demo";
 import { requireUser } from "@/lib/guards";
+import { issueEmailVerification, sendVerificationEmail } from "@/lib/verification";
 import { sendMail } from "@/lib/mail";
 import { env } from "@/lib/env";
 import { consume, reset } from "@/lib/rate-limit";
@@ -95,13 +96,19 @@ export async function registerCompany(
 
   await createSession({ userId: user.id, email: user.email });
 
+  const verifyLink = await issueEmailVerification(user.id, email, name);
+
   await sendMail({
     to: email,
     subject: "Welcome to whatsmynextline",
     text: [
       `Hi ${name.split(" ")[0]},`,
       "",
-      "Your workspace is ready. Three things get the most out of the first call:",
+      "Your workspace is ready. Confirm your email to start your free calls:",
+      "",
+      verifyLink,
+      "",
+      "Then three things get the most out of the first call:",
       "",
       "1. Upload a pricing sheet, product facts or objection notes.",
       "2. Edit the playbook so the cues sound like you.",
@@ -278,8 +285,7 @@ export async function resetPassword(
   redirect("/login?reset=1");
 }
 
-/** Change the password while signed in; other devices are signed out. */
-export async function changePassword(
+/** Change the password while signed in; other devices are signed out. */export async function changePassword(
   _prev: ActionState,
   formData: FormData
 ): Promise<ActionState> {
@@ -308,4 +314,20 @@ export async function changePassword(
   await createSession({ userId: user.id, email: user.email });
 
   return { ok: true };
+}
+
+/** Send another confirmation link. Rate-limited per account. */
+export async function resendVerification(): Promise<void> {
+  const user = await requireUser();
+  const gate = consume(`verify:${user.id}`, 3, 15 * 60 * 1000);
+  if (!gate.allowed) redirect("/app/verify?slow=1");
+
+  const record = await db.user.findUnique({
+    where: { id: user.id },
+    select: { emailVerifiedAt: true, name: true },
+  });
+  if (record?.emailVerifiedAt) redirect("/app");
+
+  await sendVerificationEmail(user.id, user.email, record?.name);
+  redirect("/app/verify?sent=1");
 }
