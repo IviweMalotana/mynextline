@@ -86,8 +86,8 @@ export default function DownloadPage() {
           <article className="feature">
             <h3>2. Sign in</h3>
             <p>
-              Use the account you created here. A trial works in the app too:
-              you get the same minutes, files and playbook as the browser.
+              Use the account you created here. The same files, calls and
+              playbook are in the app.
             </p>
           </article>
           <article className="feature">

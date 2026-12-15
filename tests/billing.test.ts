@@ -12,49 +12,27 @@ const base = {
   minutesUsed: 100,
 };
 
-test("healthy workspace is not blocked", () => {
-  const state = usageState(base);
-  assert.equal(state.blocked, false);
-  assert.equal(state.remaining, 1900);
-});
+test("the product is free: no wallet state blocks coaching", () => {
+  const healthy = usageState(base);
+  assert.equal(healthy.blocked, false);
+  assert.equal(healthy.planName, "Free");
 
-test("paused workspace blocks", () => {
-  assert.equal(usageState({ ...base, plan: "paused" }).blocked, true);
-});
-
-test("no minutes left blocks", () => {
-  assert.equal(usageState({ ...base, minutesUsed: 2000 }).blocked, true);
-});
-
-test("a failure inside the grace window keeps access", () => {
-  const state = usageState({
-    ...base,
-    paymentFailedAt: new Date(Date.now() - 24 * 60 * 60 * 1000),
-  });
-  assert.equal(state.pastDue, true);
-  assert.equal(state.graceExpired, false);
-  assert.equal(state.blocked, false);
-});
-
-test("a failure older than the grace window blocks", () => {
-  const state = usageState({
-    ...base,
-    paymentFailedAt: new Date(
-      Date.now() - (GRACE_DAYS + 1) * 24 * 60 * 60 * 1000
-    ),
-  });
-  assert.equal(state.graceExpired, true);
-  assert.equal(state.blocked, true);
-});
-
-test("expired trial blocks", () => {
-  const state = usageState({
-    ...base,
-    plan: "trial",
-    trialEndsAt: new Date(Date.now() - 1000),
-  });
-  assert.equal(state.trialExpired, true);
-  assert.equal(state.blocked, true);
+  const cases = [
+    { ...base, plan: "paused" },
+    { ...base, minutesUsed: 999_999 },
+    { ...base, plan: "trial", trialEndsAt: new Date(Date.now() - 1000) },
+    {
+      ...base,
+      paymentFailedAt: new Date(Date.now() - (GRACE_DAYS + 1) * 24 * 60 * 60 * 1000),
+    },
+  ];
+  for (const company of cases) {
+    const state = usageState(company);
+    assert.equal(state.blocked, false);
+    assert.equal(state.trialExpired, false);
+    assert.equal(state.paused, false);
+    assert.equal(state.remaining > 0, true);
+  }
 });
 
 test("legacy plan ids normalise to the current ladder", () => {

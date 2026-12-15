@@ -41,10 +41,6 @@ export default function PrivacyPage() {
           estimates.
         </li>
         <li>
-          <strong>Payment details:</strong> plan, amount, reference and status.
-          Card details are handled by Paystack and never reach us.
-        </li>
-        <li>
           <strong>Technical:</strong> a session cookie and ordinary server logs.
         </li>
       </ul>
@@ -58,10 +54,9 @@ export default function PrivacyPage() {
 
       <h2>Why we process it</h2>
       <p>
-        To provide the service you asked for (performance of our contract), to
-        bill you, to keep the service secure, and to meet legal obligations. We
-        do not sell personal information, we do not share it for advertising, and
-        we do not use your content to train models.
+        To provide the service you asked for, to keep it secure, and to meet
+        legal obligations. We do not sell personal information, we do not share
+        it for advertising, and we do not use your content to train models.
       </p>
 
       <h2>We do not sell or share your data</h2>
@@ -83,14 +78,7 @@ export default function PrivacyPage() {
           coaching cues and answers from the transcript and your excerpts.
         </li>
         <li>
-          <strong>Paystack</strong> &mdash; payments and subscription management.
-        </li>
-        <li>
           <strong>Railway</strong> &mdash; application hosting and the database.
-        </li>
-        <li>
-          <strong>Our own platform services</strong> &mdash; internal billing
-          event mirroring between our products.
         </li>
       </ul>
       <p>
@@ -101,9 +89,8 @@ export default function PrivacyPage() {
       <h2>How long we keep it</h2>
       <p>
         Transcripts and files stay until you delete them or close your account.
-        Billing records are kept for as long as tax law requires. Server logs are
-        kept for 30 days. Encrypted database backups are kept for 30 days on a
-        rolling basis, then destroyed.
+        Server logs are kept for 30 days. Encrypted database backups are kept
+        for 30 days on a rolling basis, then destroyed.
       </p>
       <p>
         When you delete something, it is removed from the live database
@@ -138,8 +125,7 @@ export default function PrivacyPage() {
       </p>
 
       <p className="legal-meta">
-        See also the <Link href="/terms">terms of service</Link> and{" "}
-        <Link href="/refunds">refund policy</Link>.
+        See also the <Link href="/terms">terms of service</Link>.
       </p>
     </main>
   );
