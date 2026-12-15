@@ -246,6 +246,25 @@ export function CoachRoom({
           audioRef.current = controller;
         },
       });
+
+      const recorder = preferred
+        ? new MediaRecorder(stream, { mimeType: preferred })
+        : new MediaRecorder(stream);
+      recorder.ondataavailable = async (event) => {
+        if (event.data.size === 0) return;
+        try {
+          audioRef.current?.enqueue(new Uint8Array(await event.data.arrayBuffer()));
+        } catch {
+          /* controller closed */
+        }
+      };
+
+      // Start recording before awaiting the response. The server opens Deepgram
+      // with this same stream, so waiting for its headers first would deadlock
+      // until the browser sends the first audio chunk.
+      recorder.start(250);
+      recorderRef.current = recorder;
+
       const init = {
         method: "POST",
         headers: { "content-type": mime },
@@ -265,24 +284,17 @@ export function CoachRoom({
         throw new Error(detail.error ?? `Deepgram returned ${response.status}.`);
       }
 
-      const recorder = preferred
-        ? new MediaRecorder(stream, { mimeType: preferred })
-        : new MediaRecorder(stream);
-      recorder.ondataavailable = async (event) => {
-        if (event.data.size === 0) return;
-        try {
-          audioRef.current?.enqueue(new Uint8Array(await event.data.arrayBuffer()));
-        } catch {
-          /* controller closed */
-        }
-      };
-      recorder.start(250);
-      recorderRef.current = recorder;
       setListening(true);
       setConnecting(false);
       lastCoachRef.current = Date.now();
       void pump(response);
     } catch (err) {
+      try {
+        recorderRef.current?.stop();
+      } catch {
+        /* already stopped */
+      }
+      recorderRef.current = null;
       streamRef.current?.getTracks().forEach((t) => t.stop());
       streamRef.current = null;
       try {

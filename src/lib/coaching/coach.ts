@@ -87,17 +87,36 @@ What should the rep do next?`;
   try {
     if (features.deepseek) {
       const res = await deepSeek(user);
-      return parse(res.text, res.tokensIn, res.tokensOut, env.DEEPSEEK_MODEL);
+      const result = parse(res.text, res.tokensIn, res.tokensOut, env.DEEPSEEK_MODEL);
+      return { ...result, cues: dedupeCues(result.cues, args.previous) };
     }
     if (features.anthropic) {
       const res = await anthropic(user);
-      return parse(res.text, res.tokensIn, res.tokensOut, env.ANTHROPIC_MODEL);
+      const result = parse(res.text, res.tokensIn, res.tokensOut, env.ANTHROPIC_MODEL);
+      return { ...result, cues: dedupeCues(result.cues, args.previous) };
     }
   } catch (err) {
     console.error("[coach] model call failed:", err, Date.now() - started);
   }
 
-  return { ...fallback(args.transcript), model: "fallback", tokensIn: 0, tokensOut: 0 };
+  const fb = fallback(args.transcript);
+  return { ...fb, cues: dedupeCues(fb.cues, args.previous), model: "fallback", tokensIn: 0, tokensOut: 0 };
+}
+
+/**
+ * The prompt asks the model not to repeat itself, but it still does. Drop any
+ * cue whose line was already given (ignoring case and punctuation).
+ */
+export function dedupeCues(cues: CoachCue[], previous: string[]): CoachCue[] {
+  const norm = (value: string) =>
+    value.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+  const seen = new Set(previous.map(norm));
+  return cues.filter((cue) => {
+    const key = norm(cue.say);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function parse(text: string, tokensIn: number, tokensOut: number, model: string): CoachResult {

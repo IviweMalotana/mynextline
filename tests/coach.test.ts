@@ -92,3 +92,18 @@ for (const fixture of COACH_FIXTURES) {
     assert.equal(report.ok, true, report.issues.join(", "));
   });
 }
+
+test("dedupeCues drops a repeated line regardless of punctuation or case", async () => {
+  const { dedupeCues } = await import("../src/lib/coaching/coach");
+  const result = dedupeCues(
+    [
+      { kind: "ask", title: "Find the gap", say: "What is the current setup not doing for you?" },
+      { kind: "ask", title: "Quantify", say: "What does this cost you every month?" },
+    ],
+    ["What is the current setup not doing for you"]
+  );
+  assert.deepEqual(
+    result.map((c) => c.say),
+    ["What does this cost you every month?"]
+  );
+});
