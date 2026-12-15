@@ -55,6 +55,7 @@ export function CoachRoom({
   const [interim, setInterim] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
   const [cues, setCues] = useState<Cue[]>([]);
+  const [thinking, setThinking] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [typed, setTyped] = useState("");
   const [repSpeaker, setRepSpeaker] = useState<number | null>(initialSpeakerRole);
@@ -100,6 +101,7 @@ export function CoachRoom({
   }, []);
 
   async function requestCoach(text: string) {
+    setThinking(true);
     try {
       const res = await fetch("/api/coach/turn", {
         method: "POST",
@@ -113,6 +115,8 @@ export function CoachRoom({
       }
     } catch {
       /* coaching is best-effort; the transcript still saves */
+    } finally {
+      setThinking(false);
     }
   }
 
@@ -481,6 +485,11 @@ export function CoachRoom({
 
         <aside className="coach-pane coach-cues">
           <h2>Coach</h2>
+          {thinking && (
+            <p className="muted small" role="status">
+              Thinking…
+            </p>
+          )}
           {cues.length === 0 ? (
             <p className="muted small">
               Cues appear here. Each one is a line you can say next, not a script.
