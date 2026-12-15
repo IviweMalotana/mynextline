@@ -63,6 +63,9 @@ export function CoachRoom({
   const [askSpeaker, setAskSpeaker] = useState(initialSpeakerRole === null);
 
   const audioRef = useRef<ReadableStreamDefaultController<Uint8Array> | null>(null);
+  const chunkUrlRef = useRef<string | null>(null);
+  const endUrlRef = useRef<string | null>(null);
+  const sendChainRef = useRef<Promise<void>>(Promise.resolve());
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const stoppingRef = useRef(false);
@@ -241,53 +244,53 @@ export function CoachRoom({
       );
       const mime = preferred ?? "audio/webm";
 
-      const audio = new ReadableStream<Uint8Array>({
-        start(controller) {
-          audioRef.current = controller;
-        },
-      });
-
       const recorder = preferred
         ? new MediaRecorder(stream, { mimeType: preferred })
         : new MediaRecorder(stream);
-      recorder.ondataavailable = async (event) => {
-        if (event.data.size === 0) return;
-        try {
-          audioRef.current?.enqueue(new Uint8Array(await event.data.arrayBuffer()));
-        } catch {
-          /* controller closed */
-        }
-      };
 
-      // Start recording before awaiting the response. The server opens Deepgram
-      // with this same stream, so waiting for its headers first would deadlock
-      // until the browser sends the first audio chunk.
+      // Open the server-side relay first (a plain JSON call) and then send each
+      // recorder chunk as its own request. Each chunk response carries any new
+      // transcript lines, so nothing depends on one endless request body.
+      const res = await fetch(
+        `/api/deepgram/stream?sessionId=${encodeURIComponent(sessionId)}`,
+        { method: "POST" }
+      );
+      if (!res.ok) {
+        const detail = (await res.json().catch(() => ({}))) as { error?: string };
+        throw new Error(detail.error ?? `Deepgram returned ${res.status}.`);
+      }
+      const info = (await res.json()) as { chunkUrl: string; endUrl: string };
+      chunkUrlRef.current = info.chunkUrl;
+      endUrlRef.current = info.endUrl;
+
+      recorder.ondataavailable = (event) => {
+        if (event.data.size === 0 || !chunkUrlRef.current) return;
+        const url = chunkUrlRef.current;
+        sendChainRef.current = sendChainRef.current
+          .then(async () => {
+            const response = await fetch(url, {
+              method: "POST",
+              headers: { "content-type": "application/octet-stream" },
+              body: event.data,
+            });
+            if (!response.ok) return;
+            const payload = (await response.json()) as { messages?: string[] };
+            for (const line of payload.messages ?? []) {
+              try {
+                handleTranscript(JSON.parse(line) as DeepgramMessage);
+              } catch {
+                /* keep-alive or partial */
+              }
+            }
+          })
+          .catch(() => undefined);
+      };
       recorder.start(250);
       recorderRef.current = recorder;
-
-      const init = {
-        method: "POST",
-        headers: { "content-type": mime },
-        body: audio,
-        duplex: "half",
-      } as RequestInit & { duplex: "half" };
-
-      const response = await fetch(
-        `/api/deepgram/stream?sessionId=${encodeURIComponent(sessionId)}`,
-        init
-      );
-      if (!response.ok) {
-        const detail = (await response.json().catch(() => ({}))) as {
-          error?: string;
-          remaining?: number;
-        };
-        throw new Error(detail.error ?? `Deepgram returned ${response.status}.`);
-      }
 
       setListening(true);
       setConnecting(false);
       lastCoachRef.current = Date.now();
-      void pump(response);
     } catch (err) {
       try {
         recorderRef.current?.stop();
@@ -322,14 +325,31 @@ export function CoachRoom({
     recorderRef.current = null;
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
-    try {
-      audioRef.current?.close();
-    } catch {
-      /* closed */
-    }
-    audioRef.current = null;
     setListening(false);
     setInterim("");
+
+    // Let the last chunks go out, then close the relay and read the tail.
+    const endUrl = endUrlRef.current;
+    endUrlRef.current = null;
+    chunkUrlRef.current = null;
+    if (endUrl) {
+      try {
+        await sendChainRef.current;
+        const response = await fetch(endUrl, { method: "POST" });
+        if (response.ok) {
+          const payload = (await response.json()) as { messages?: string[] };
+          for (const line of payload.messages ?? []) {
+            try {
+              handleTranscript(JSON.parse(line) as DeepgramMessage);
+            } catch {
+              /* keep-alive or partial */
+            }
+          }
+        }
+      } catch {
+        /* settle best-effort; the call still ends below */
+      }
+    }
 
     await flush(true);
 

@@ -12,6 +12,9 @@ let pendingWords = 0;
 let lastTurnAt = 0;
 let stopping = false;
 let flushPromise = null;
+let chunkUrl = null;
+let endUrl = null;
+let sendChain = Promise.resolve();
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message?.type === "offscreen:start") {
@@ -113,33 +116,32 @@ async function start(message) {
     mime ? { mimeType: mime } : undefined
   );
 
-  const audio = new ReadableStream({
-    start(controller) {
-      audioController = controller;
-    },
-  });
-
-  recorder.ondataavailable = async (event) => {
-    if (!event.data.size) return;
-    try {
-      audioController?.enqueue(new Uint8Array(await event.data.arrayBuffer()));
-    } catch {
-      /* the upload stream is already closed */
-    }
+  recorder.ondataavailable = (event) => {
+    if (!event.data.size || !chunkUrl || !state) return;
+    const current = state;
+    const url = `${current.appUrl}${chunkUrl}`;
+    sendChain = sendChain
+      .then(async () => {
+        const response = await fetch(url, {
+          method: "POST",
+          headers: {
+            "content-type": "application/octet-stream",
+            authorization: `Bearer ${current.token}`,
+          },
+          body: event.data,
+        });
+        if (!response.ok) return;
+        const payload = await response.json();
+        for (const line of payload.messages || []) await handleLine(line);
+      })
+      .catch(() => {});
   };
-
-  recorder.start(250);
 
   const response = await fetch(
     `${appUrl}/api/deepgram/stream?sessionId=${encodeURIComponent(sessionId)}`,
     {
       method: "POST",
-      headers: {
-        "content-type": mime || "audio/webm",
-        authorization: `Bearer ${token}`,
-      },
-      body: audio,
-      duplex: "half",
+      headers: { authorization: `Bearer ${token}` },
     }
   );
 
@@ -150,46 +152,25 @@ async function start(message) {
     );
   }
 
+  const info = await response.json();
+  chunkUrl = info.chunkUrl;
+  endUrl = info.endUrl;
+  recorder.start(250);
+
   tabStream.getAudioTracks()[0]?.addEventListener("ended", () => {
     void stop();
   });
-
-  void pump(response);
 }
 
-async function pump(response) {
-  if (!response.body) return;
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-
+async function handleLine(line) {
   try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
+    const data = JSON.parse(line);
+    if (data.type !== "Results" || !data.is_final) return;
 
-      buffer += decoder.decode(value, { stream: true });
-
-      let newline;
-      while ((newline = buffer.indexOf("\n")) !== -1) {
-        const line = buffer.slice(0, newline).trim();
-        buffer = buffer.slice(newline + 1);
-        if (!line) continue;
-
-        try {
-          const data = JSON.parse(line);
-          if (data.type !== "Results" || !data.is_final) continue;
-
-          const text = data.channel?.alternatives?.[0]?.transcript?.trim();
-          if (text) await queueTranscript(text);
-        } catch {
-          /* keep-alive or partial JSON */
-        }
-      }
-    }
-  } catch (error) {
-    if (!stopping) await reportError(error);
+    const text = data.channel?.alternatives?.[0]?.transcript?.trim();
+    if (text) await queueTranscript(text);
+  } catch {
+    /* keep-alive or partial JSON */
   }
 }
 
@@ -291,9 +272,30 @@ async function stop() {
   }
   audioContext = null;
 
+  // Close the relay and read any final transcript lines it flushed.
+  const settle = state;
+  const currentEnd = endUrl;
+  chunkUrl = null;
+  endUrl = null;
+  if (settle && currentEnd) {
+    try {
+      await sendChain;
+      const response = await fetch(`${settle.appUrl}${currentEnd}`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${settle.token}` },
+      });
+      if (response.ok) {
+        const payload = await response.json();
+        for (const line of payload.messages || []) await handleLine(line);
+      }
+    } catch {
+      /* ending the session below still runs */
+    }
+  }
+
   // Give Deepgram a moment to deliver the final utterance before ending the
   // session and closing the request.
-  await new Promise((resolve) => setTimeout(resolve, 500));
+  await new Promise((resolve) => setTimeout(resolve, 300));
 
   await flushTranscript().catch(() => {});
   while (pendingText.trim() && state) {
