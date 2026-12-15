@@ -135,7 +135,10 @@ export function CoachRoom({
     }
 
     const since = Date.now() - lastCoachRef.current;
-    const hasClient = /(^|\s)Client:/.test(text);
+    // Lines are labelled "Client" once the rep has picked their speaker, or
+    // "Speaker 1/2" before that. Only our own "You" lines are skipped.
+    const hasOtherVoice = /(^|\s)(Client|Speaker \d+):/.test(text);
+    const onlyRep = !hasOtherVoice && /(^|\s)You:/.test(text);
     const words = text
       .replace(/^(You|Client|Speaker \d+):\s*/gm, "")
       .trim()
@@ -144,9 +147,9 @@ export function CoachRoom({
     const urgent = force || /\?\s*$/.test(text) || since > 5000;
     const stale = since > 9000;
 
-    // Nothing new from the client yet: wait for them instead of spending a
+    // Nothing new from the other side yet: wait for them instead of spending a
     // turn on the rep's own line.
-    if (!hasClient && !force) return;
+    if (onlyRep && !force) return;
 
     // "Okay", "mm-hm" and "thanks" do not need a model call, but a long silence
     // means the conversation has moved on and a short line can still matter.
