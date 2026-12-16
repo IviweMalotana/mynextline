@@ -24,7 +24,7 @@ export default function LoginPage() {
 
         <div className="auth-heading">
           <h1>Sign in</h1>
-          <p>Pick up the conversation where you left it.</p>
+          <p>Welcome back.</p>
         </div>
 
         <div className="auth-card">

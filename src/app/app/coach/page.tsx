@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
-import { usageState } from "@/lib/billing";
 import { startCoaching } from "@/app/actions/coaching";
 
 export const dynamic = "force-dynamic";
@@ -20,40 +19,19 @@ export default async function CoachStartPage() {
   ]);
   if (!company) redirect("/login");
 
-  const usage = usageState(company);
 
   return (
     <div>
       <div className="page-head">
         <div>
           <h1>Live coaching</h1>
-          <p>
-            Start the call. whatsmynextline listens, reads your files and playbook, and
-            puts the next line in front of you.
-          </p>
+          <p>Start a call. It listens, reads your files, and suggests what to say next.</p>
         </div>
-        <span className={`badge ${usage.blocked ? "warn" : "accent"}`}>
-          {usage.remaining} of {usage.limit} min left
-        </span>
       </div>
-
-      {usage.blocked && (
-        <div className="notice" style={{ marginBottom: 16 }}>
-          {usage.paused
-            ? "This workspace is paused."
-            : usage.trialExpired
-              ? "The free trial has ended."
-              : "You have used all the minutes on this plan."}{" "}
-          <Link href="/app/billing" className="btn-link">
-            See plans
-          </Link>
-        </div>
-      )}
 
       <div className="panel">
         <div className="panel-head">
           <h2>Start a call</h2>
-          <span className="badge">Deepgram + DeepSeek</span>
         </div>
         <div className="panel-body">
           <form action={startCoaching} className="start-call">
@@ -63,7 +41,7 @@ export default async function CoachStartPage() {
                 id="customerName"
                 name="customerName"
                 placeholder="Jordan at Acme"
-                disabled={usage.blocked}
+               
               />
             </div>
             <div className="field">
@@ -72,10 +50,10 @@ export default async function CoachStartPage() {
                 id="title"
                 name="title"
                 placeholder="Renewal call"
-                disabled={usage.blocked}
+               
               />
             </div>
-            <button className="btn" type="submit" disabled={usage.blocked}>
+            <button className="btn" type="submit">
               Start coaching
             </button>
           </form>

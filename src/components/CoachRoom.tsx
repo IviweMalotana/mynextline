@@ -405,7 +405,7 @@ export function CoachRoom({
         <div>
           <div className="coach-live">
             <span className={`live-dot${listening ? " on" : ""}`} />
-            {listening ? "Listening" : ending ? "Ending" : "Not recording"}
+            {listening ? "Listening" : ending ? "Ending" : "Not listening"}
             <span className="coach-timer">{mm}:{ss}</span>
           </div>
           <h1>{title}</h1>
@@ -437,7 +437,7 @@ export function CoachRoom({
                 onClick={start}
                 disabled={connecting || ending || !consent}
               >
-                {connecting ? "Connecting…" : "Start mic"}
+                {connecting ? "Connecting…" : "Start listening"}
               </button>
               <button className="btn secondary" type="button" onClick={stop} disabled={ending}>
                 {ending ? "Ending…" : "End call"}
@@ -461,7 +461,7 @@ export function CoachRoom({
             marginBottom: 12,
           }}
         >
-          <span>Which speaker are you? Cues will be aimed at you.</span>
+          <span>Which one is you?</span>
           <span style={{ display: "flex", gap: 8 }}>
             <button
               type="button"
@@ -489,7 +489,7 @@ export function CoachRoom({
           <div className="coach-lines">
             {lines.length === 0 && !interim && (
               <p className="muted small">
-                Nothing yet. Start the mic, or type a client line below to try it.
+                Nothing yet. Start listening, or type what the client says below.
               </p>
             )}
             {lines.map((line, i) => (
@@ -510,16 +510,16 @@ export function CoachRoom({
             <input
               value={typed}
               onChange={(e) => setTyped(e.target.value)}
-              placeholder="Type what the client just said…"
+              placeholder="What did the client just say?"
             />
             <button className="btn secondary small" type="submit">
-              Coach this
+              Send
             </button>
           </form>
         </section>
 
         <aside className="coach-pane coach-cues">
-          <h2>Coach</h2>
+          <h2>Suggested lines</h2>
           {thinking && (
             <p className="muted small" role="status">
               Thinking…
@@ -527,7 +527,7 @@ export function CoachRoom({
           )}
           {cues.length === 0 ? (
             <p className="muted small">
-              Cues appear here. Each one is a line you can say next, not a script.
+              When the client says something, the line to say next appears here.
             </p>
           ) : (
             cues.map((cue, i) => (

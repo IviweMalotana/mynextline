@@ -26,7 +26,7 @@ export default async function Home() {
             <Link href="/download">Windows app</Link>
             <Link href="/login">Sign in</Link>
             <Link href="/register" className="btn small">
-              Start free
+              Get started
             </Link>
           </nav>
         </header>
@@ -35,11 +35,10 @@ export default async function Home() {
           <div className="hero-mark" aria-hidden>
             ⌁
           </div>
-          <h1>Coach in your ear.</h1>
+          <h1>Know what to say next on a sales call.</h1>
           <p className="lede">
-            whatsmynextline listens to the call, reads your files and playbook, and puts
-            the next line in front of you while the client is still talking. Handle
-            the objection. Ask for the sale. Download the transcript.
+            It listens to the call, finds the answer in your own files, and shows you a
+            line to say while the client is still talking. Free to use.
           </p>
           <div className="hero-actions">
             <Link href="/register" className="btn">
@@ -52,13 +51,13 @@ export default async function Home() {
             </form>
           </div>
           <p className="hero-note">
-            Free to use. No card, no trial clock.
+            Free. No card needed.
           </p>
         </div>
       </section>
 
       <section className="site-panel site-section" id="how">
-        <h2>From “hello” to the next line.</h2>
+        <h2>How it works</h2>
         <div className="features">
           <article className="feature">
             <span className="feature-num">01</span>
@@ -72,16 +71,16 @@ export default async function Home() {
             <span className="feature-num">02</span>
             <h3>Start the call</h3>
             <p>
-              Deepgram transcribes the conversation live, speaker-labelled. Audio is
-              not stored; only the transcript.
+              It transcribes the conversation live and labels who is speaking. Audio
+              is never stored; only the transcript.
             </p>
           </article>
           <article className="feature">
             <span className="feature-num">03</span>
             <h3>Take the next line</h3>
             <p>
-              DeepSeek reads the transcript, your playbook and your files, then gives
-              one or two lines you can say now.
+              It reads the transcript, your playbook and your files, then suggests a
+              line you can say right now.
             </p>
           </article>
           <article className="feature">
@@ -96,10 +95,10 @@ export default async function Home() {
       </section>
 
       <section className="site-panel site-section" id="demo">
-        <h2>Watch a price objection get handled.</h2>
+        <h2>See it in a call.</h2>
         <p className="lede" style={{ maxWidth: 660 }}>
-          Forty seconds of the real flow: the client objects, the coach answers
-          from your own files, and the call is saved with its evidence.
+          Forty seconds: the client objects, the coach answers from your files,
+          and the call is saved.
         </p>
         <video
           className="demo-video"
@@ -117,7 +116,7 @@ export default async function Home() {
       </section>
 
       <section className="site-panel site-section">
-        <h2>Built for the hard parts.</h2>
+        <h2>What it helps with</h2>
         <div className="paths">
           <article className="path">
             <p className="eyebrow">Discovery</p>
@@ -137,17 +136,17 @@ export default async function Home() {
           </article>
           <article className="path">
             <p className="eyebrow">Your playbook</p>
-            <h3>Hormozi by default, yours after</h3>
+            <h3>A playbook you can edit</h3>
             <p>
-              A $100M-style discovery and closing playbook ships out of the box.
-              Edit every line, or reset it when you want the default back.
+              A discovery and closing playbook ships ready to use. Change any line,
+              or reset it to the default.
             </p>
           </article>
           <article className="path">
             <p className="eyebrow">Privacy</p>
-            <h3>Transcript, not recording</h3>
+            <h3>Transcript, not a recording</h3>
             <p>
-              The microphone streams through our server to Deepgram. The audio is
+              The microphone streams through our server to the transcriber. Audio is
               never written to storage; the transcript and cues are yours.
             </p>
           </article>
@@ -157,8 +156,8 @@ export default async function Home() {
       <section className="site-cta">
         <h2>Your next call can have a coach.</h2>
         <p>
-          Upload a pricing sheet, pick a playbook, and start the call. The first
-          objection is where it pays for itself.
+          Upload a pricing sheet or your objection notes, open the coach, and
+          make the call.
         </p>
         <Link href="/register" className="btn">
           Start coaching
@@ -166,7 +165,7 @@ export default async function Home() {
       </section>
 
       <footer className="site-footer">
-        <span>© {new Date().getFullYear()} whatsmynextline. Coach in your ear.</span>
+        <span>© {new Date().getFullYear()} whatsmynextline.</span>
         <nav aria-label="Footer">
           <Link href="/login">Sign in</Link>
           <Link href="/register">Create account</Link>

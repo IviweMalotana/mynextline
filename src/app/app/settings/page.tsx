@@ -70,52 +70,6 @@ export default async function SettingsPage() {
 
       <div className="panel">
         <div className="panel-head">
-          <h2>Answer model</h2>
-          <span className={`badge ${features.ai ? "accent" : "warn"}`}>
-            {features.ai ? "AI enabled" : "Extractive mode"}
-          </span>
-        </div>
-        <div className="panel-body">
-          {features.anthropic && (
-            <p style={{ marginTop: 0, fontSize: 13 }}>
-              Written answers use <strong>Anthropic</strong> ({env.ANTHROPIC_MODEL}).
-              The model is instructed to answer only from the retrieved passages.
-            </p>
-          )}
-          {!features.anthropic && features.deepseek && (
-            <p style={{ marginTop: 0, fontSize: 13 }}>
-              Written answers use <strong>DeepSeek</strong> ({env.DEEPSEEK_MODEL}).
-              The model is instructed to answer only from the retrieved passages.
-            </p>
-          )}
-          {!features.ai && (
-            <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>
-              No model key is configured. whatsmynextline still retrieves the best
-              passages and assembles an answer from them, but it will not write
-              new prose.{" "}
-              {localEdition ? (
-                <>
-                  Add a DeepSeek or Anthropic key in{" "}
-                  <strong>File &rarr; Settings</strong> in the desktop app, then
-                  restart.
-                </>
-              ) : (
-                <>
-                  Add <code>ANTHROPIC_API_KEY</code> or <code>DEEPSEEK_API_KEY</code>{" "}
-                  to the environment and restart.
-                </>
-              )}
-            </p>
-          )}
-          <p style={{ margin: "12px 0 0", color: "var(--faint)", fontSize: 11.5 }}>
-            Sessions: {sessions}. Documents are private to this workspace. The
-            original file is not stored, only the extracted text and passages.
-          </p>
-        </div>
-      </div>
-
-      <div className="panel">
-        <div className="panel-head">
           <h2>Session</h2>
         </div>
         <div className="panel-body">
