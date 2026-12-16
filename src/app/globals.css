@@ -1,18 +1,19 @@
 :root {
-  --bg: #ffffff;
+  --bg: #ece8ec;
   --surface: #ffffff;
-  --surface-2: #f1f1f1;
-  --sand: #f7f7f7;
-  --ink: #111111;
-  --muted: #5f5f5f;
-  --faint: #767676;
-  --line: #e2e2e2;
-  --accent: #e60023;
+  --surface-2: #f4f2ee;
+  --sand: #e5e0e6;
+  --ink: #1b1b1b;
+  --muted: #5c5a55;
+  --faint: #706c74;
+  --line: #e3dfe4;
+  --accent: #a86f16;
+  --accent-vivid: #f2a33a;
   --accent-ink: #ffffff;
-  --accent-soft: #ffe9ed;
+  --accent-soft: #fbf0da;
   --warn: #8a5a12;
   --danger: #b42318;
-  --radius: 16px;
+  --radius: 20px;
 }
 
 *,
@@ -1294,12 +1295,13 @@ a { color: inherit; }
 
 .btn {
   min-height: 44px; padding: 0 20px; border-radius: 999px;
-  border: 1px solid var(--accent); background: var(--accent); color: #fff;
+  border: 1px solid var(--ink); background: var(--ink); color: #fff;
   font-size: 14px; font-weight: 600;
 }
 .btn.secondary { background: var(--surface); color: var(--ink); border-color: var(--line); }
 .btn.small { min-height: 36px; padding: 0 14px; font-size: 13px; }
 .btn.accent { background: var(--accent); border-color: var(--accent); }
+.btn.amber { background: var(--accent-vivid); border-color: var(--accent-vivid); color: #1b1b1b; }
 .btn-danger { background: transparent; color: var(--danger); border-color: #f1c6c2; }
 
 .card, .panel {
@@ -1565,8 +1567,8 @@ a.plan-annual:hover { color: var(--ink); }
 .cue { background: var(--surface-2); border-radius: 16px; padding: 14px; margin-bottom: 10px; }
 .cue:last-child { margin-bottom: 0; }
 .cue-top { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-.cue-kind { font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #f1f1f1; color: #111111; }
-.cue-kind.objection { background: #ffe9ed; color: #b8001c; }
+.cue-kind { font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #f4f2ee; color: #1b1b1b; }
+.cue-kind.objection { background: #fbf0da; color: #8a5a12; }
 .cue-kind.close { background: #f1f1f1; color: #111111; }
 .cue-kind.note { background: #f1f1f1; color: #5f5f5f; }
 .cue-say { font-size: 16px; line-height: 1.45; margin-top: 8px; }
