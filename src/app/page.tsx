@@ -16,7 +16,7 @@ export default async function Home() {
 
   return (
     <div className="site">
-      <section className="site-panel">
+      <section className="site-panel hero-dark">
         <header className="site-nav">
           <Link href="/" className="brand" aria-label="whatsmynextline home">
             whatsmynextline
@@ -33,8 +33,9 @@ export default async function Home() {
 
         <div className="hero">
           <div className="hero-mark" aria-hidden>
-            ⌁
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 17 17 7M9 7h8v8" /></svg>
           </div>
+          <p className="site-eyebrow">Live sales coaching</p>
           <h1>Know what to say next on a sales call.</h1>
           <p className="lede">
             It listens to the call, finds the answer in your own files, and shows you a
