@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { startCoaching } from "@/app/actions/coaching";
+import { Badge, EmptyState, InfoRow, PageHead, Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -19,112 +20,90 @@ export default async function CoachStartPage() {
   ]);
   if (!company) redirect("/login");
 
-
   return (
     <div>
-      <div className="page-head">
-        <div>
-          <h1>Live coaching</h1>
-          <p>Start a call. It listens, reads your files, and suggests what to say next.</p>
-        </div>
-      </div>
+      <PageHead
+        title="Live coaching"
+        description="Start a call. It listens, reads your files, and suggests what to say next."
+      />
 
-      <div className="panel">
-        <div className="panel-head">
-          <h2>Start a call</h2>
-        </div>
-        <div className="panel-body">
-          <form action={startCoaching} className="start-call">
-            <div className="field">
-              <label htmlFor="customerName">Client (optional)</label>
-              <input
-                id="customerName"
-                name="customerName"
-                placeholder="Jordan at Acme"
-               
-              />
-            </div>
-            <div className="field">
-              <label htmlFor="title">Call title (optional)</label>
-              <input
-                id="title"
-                name="title"
-                placeholder="Renewal call"
-               
-              />
-            </div>
-            <button className="btn" type="submit">
-              Start coaching
-            </button>
-          </form>
-          <p className="small muted" style={{ marginTop: 12 }}>
-            The transcript and every cue are saved. Download them when the call ends.
-          </p>
-        </div>
-      </div>
+      <Panel title="Start a call" meta={<Badge>Live</Badge>}>
+        <form action={startCoaching} className="start-call">
+          <div className="field">
+            <label htmlFor="customerName">Client (optional)</label>
+            <input
+              id="customerName"
+              name="customerName"
+              placeholder="Jordan at Acme"
+            />
+          </div>
+          <div className="field">
+            <label htmlFor="title">Call title (optional)</label>
+            <input id="title" name="title" placeholder="Renewal call" />
+          </div>
+          <button className="btn" type="submit">
+            Start coaching
+          </button>
+        </form>
+        <p className="small muted" style={{ marginTop: 12 }}>
+          The transcript and every cue are saved. Download them when the call
+          ends.
+        </p>
+      </Panel>
 
-      <div className="panel">
-        <div className="panel-head">
-          <h2>Recent calls</h2>
+      <Panel
+        title="Recent calls"
+        action={
           <Link href="/app/sessions" className="btn-link">
             View all
           </Link>
-        </div>
-        <div className="panel-body tight">
-          {recent.length === 0 ? (
-            <div style={{ padding: 18 }}>
-              <div className="empty">
-                No calls yet. Start one above, or upload your files first so the
-                coach has something to work from.
-              </div>
-            </div>
-          ) : (
-            <div className="row-list">
-              {recent.map((session) => (
-                <Link
-                  key={session.id}
-                  href={`/app/sessions/${session.id}`}
-                  className="row-item"
-                >
-                  <span className="doc-icon">C</span>
-                  <span className="row-main">
-                    <span className="row-title">{session.title}</span>
-                    <span className="row-sub">
-                      {session.customerName ?? "No client named"} ·{" "}
-                      {session._count.messages} lines ·{" "}
-                      {session.durationSeconds
-                        ? `${Math.ceil(session.durationSeconds / 60)} min`
-                        : "in progress"}
-                    </span>
-                  </span>
-                  <span className="btn-link">Open</span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+        }
+        tight
+      >
+        {recent.length === 0 ? (
+          <EmptyState>
+            No calls yet. Start one above, or upload your files first so the
+            coach has something to work from.
+          </EmptyState>
+        ) : (
+          recent.map((session) => (
+            <InfoRow
+              key={session.id}
+              href={`/app/sessions/${session.id}`}
+              icon="C"
+              title={session.title}
+              subtitle={`${session.customerName ?? "No client named"} · ${
+                session._count.messages
+              } lines · ${
+                session.durationSeconds
+                  ? `${Math.ceil(session.durationSeconds / 60)} min`
+                  : "in progress"
+              }`}
+              trailing={<span className="btn-link">Open</span>}
+            />
+          ))
+        )}
+      </Panel>
 
-      <div className="panel">
-        <div className="panel-head">
-          <h2>Before the call</h2>
-          <div className="row" style={{ gap: 8 }}>
+      <Panel
+        title="Before the call"
+        action={
+          <>
             <Link href="/app/documents" className="btn secondary small">
               Files
             </Link>
             <Link href="/app/playbook" className="btn secondary small">
               Playbook
             </Link>
-          </div>
-        </div>
-        <div className="panel-body">
-          <p className="small muted" style={{ margin: 0 }}>
-            The coach reads your company files for facts and your playbook for style.
-            Defaults are Hormozi-style discovery, objections and closing; change them
-            to match how you sell.
-          </p>
-        </div>
-      </div>
+          </>
+        }
+      >
+        <p className="small muted" style={{ margin: 0 }}>
+          The coach reads your company files for facts and your playbook for
+          style. The playbook starts with discovery, objections and closing
+          lines; change them to match how you sell.
+        </p>
+      </Panel>
     </div>
   );
 }

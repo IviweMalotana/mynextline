@@ -1,14 +1,19 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
-import { usageState } from "@/lib/billing";
 import { rollPeriod } from "@/lib/meter";
-import { planFor } from "@/lib/plans";import { DEFAULT_PLAYBOOK } from "@/lib/coaching/playbook";
+import { DEFAULT_PLAYBOOK } from "@/lib/coaching/playbook";
 import { UploadForm } from "@/components/UploadForm";
+import {
+  Badge,
+  EmptyState,
+  InfoRow,
+  PageHead,
+  Panel,
+  StatCard,
+} from "@/components/ui";
 
 export const dynamic = "force-dynamic";
-
-const localEdition = process.env.LOCAL_EDITION === "1";
 
 function ago(date: Date): string {
   const mins = Math.round((Date.now() - date.getTime()) / 60000);
@@ -46,8 +51,6 @@ export default async function Dashboard() {
     ]);
 
   if (!company) return null;
-  const usage = usageState(company);
-  const plan = planFor(company.plan);
 
   const playbookReady =
     Boolean(playbook) && playbook!.content.trim() !== DEFAULT_PLAYBOOK.trim();
@@ -78,177 +81,129 @@ export default async function Dashboard() {
 
   return (
     <div>
-      <div className="page-head">
-        <div>
-          <h1>Good to see you, {user.name?.split(" ")[0] || "there"}.</h1>
-          <p>
-            {documents === 0
-              ? "Upload what you sell first. The coach reads it before the call."
-              : "Start a call and the next line appears as the client speaks."}
-          </p>
-        </div>
-        <Link href="/app/coach" className="btn">
-          Start a call
-        </Link>
-      </div>
-
-
-
-
-
-
+      <PageHead
+        title={`Good to see you, ${user.name?.split(" ")[0] || "there"}.`}
+        description={
+          documents === 0
+            ? "Upload what you sell first. The coach reads it before the call."
+            : "Start a call and the next line appears as the client speaks."
+        }
+        action={
+          <Link href="/app/coach" className="btn">
+            Start a call
+          </Link>
+        }
+      />
 
       <div className="stat-grid">
-        <div className="stat-card">
-          <div className="stat-label">
-            {localEdition ? "Minutes coached" : "Minutes left"}
-          </div>
-          <div className="stat-value">
-            {localEdition ? usage.used : usage.remaining}
-          </div>
-          <div className="stat-sub">
-            {localEdition
-              ? "No limit on the local edition"
-              : `${usage.used} of ${usage.limit} used · ${plan.name}`}
-          </div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Calls coached</div>
-          <div className="stat-value">{calls}</div>
-          <div className="stat-sub">Transcripts kept</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Company files</div>
-          <div className="stat-value">{documents}</div>
-          <div className="stat-sub">Pricing, objections, product facts</div>
-        </div>
+        <StatCard
+          label="Calls coached"
+          value={calls}
+          sub="Transcripts and cues kept"
+        />
+        <StatCard
+          label="Company files"
+          value={documents}
+          sub="Pricing, objections, product facts"
+        />
+        <StatCard
+          label="Playbook"
+          value={playbookReady ? "Yours" : "Default"}
+          sub={
+            playbookReady
+              ? "Edited for how you sell"
+              : "A starting point you can edit"
+          }
+        />
       </div>
 
-      {!localEdition &&
-        usage.remaining > 0 &&
-        usage.remaining <= Math.max(20, Math.round(usage.limit * 0.15)) && (
-          <div className="notice" style={{ marginTop: 16 }}>
-            <strong>Running low on minutes.</strong> {usage.remaining} left this
-            period.{" "}
-            <Link href="/app/billing" className="btn-link">
-              Top up or move up a plan
-            </Link>
-            .
-          </div>
-        )}
-
       {setupDone < setupSteps.length && (
-        <div className="panel">
-          <div className="panel-head">
-            <h2>Get set up</h2>
-            <span className="badge">
-              {setupDone} of {setupSteps.length}
-            </span>
-          </div>
-          <div className="panel-body">
-            <ul className="setup-list">
-              {setupSteps.map((step) => (
-                <li key={step.title} className={step.done ? "done" : ""}>
-                  <span className="setup-check" aria-hidden>
-                    {step.done ? "✓" : ""}
-                  </span>
-                  <span className="setup-body">
-                    <strong>{step.title}</strong>
-                    <span className="small muted">{step.body}</span>
-                  </span>
-                  {!step.done && (
-                    <Link href={step.href} className="btn small">
-                      {step.cta}
-                    </Link>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <Panel
+          title="Get set up"
+          meta={<Badge>{`${setupDone} of ${setupSteps.length}`}</Badge>}
+        >
+          <ul className="setup-list">
+            {setupSteps.map((step) => (
+              <li key={step.title} className={step.done ? "done" : ""}>
+                <span className="setup-check" aria-hidden>
+                  {step.done ? "✓" : ""}
+                </span>
+                <span className="setup-body">
+                  <strong>{step.title}</strong>
+                  <span className="small muted">{step.body}</span>
+                </span>
+                {!step.done && (
+                  <Link href={step.href} className="btn small">
+                    {step.cta}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Panel>
       )}
 
       {documents === 0 ? (
-        <div className="panel">
-          <div className="panel-head">
-            <h2>Add your first file</h2>
-            <span className="badge accent">Step 1</span>
-          </div>
-          <div className="panel-body">
-            <UploadForm />
-          </div>
-        </div>
+        <Panel title="Add your first file" meta={<Badge tone="dark">Step 1</Badge>}>
+          <UploadForm />
+        </Panel>
       ) : (
-        <div className="panel">
-          <div className="panel-head">
-            <h2>Recent files</h2>
+        <Panel
+          title="Recent files"
+          action={
             <Link href="/app/documents" className="btn-link">
               View all
             </Link>
-          </div>
-          <div className="panel-body tight">
-            <div className="row-list">
-              {recentDocs.map((doc) => (
-                <Link key={doc.id} href="/app/documents" className="row-item">
-                  <span className="doc-icon">DOC</span>
-                  <span className="row-main">
-                    <span className="row-title">{doc.name}</span>
-                    <span className="row-sub">
-                      {doc.chunkCount} passages · added {ago(doc.createdAt)}
-                    </span>
-                  </span>
-                  <span className="badge accent">Ready</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
+          }
+          tight
+        >
+          {recentDocs.map((doc) => (
+            <InfoRow
+              key={doc.id}
+              href="/app/documents"
+              icon="DOC"
+              title={doc.name}
+              subtitle={`${doc.chunkCount} passages · added ${ago(doc.createdAt)}`}
+              trailing={<Badge tone="dark">Ready</Badge>}
+            />
+          ))}
+        </Panel>
       )}
 
-      <div className="panel">
-        <div className="panel-head">
-          <h2>Recent calls</h2>
+      <Panel
+        title="Recent calls"
+        action={
           <Link href="/app/sessions" className="btn-link">
             View all
           </Link>
-        </div>
-        <div className="panel-body tight">
-          {recentCalls.length === 0 ? (
-            <div style={{ padding: 18 }}>
-              <div className="empty">
-                No calls yet.{" "}
-                <Link href="/app/coach" className="btn-link">
-                  Start one
-                </Link>{" "}
-                with the next client conversation.
-              </div>
-            </div>
-          ) : (
-            <div className="row-list">
-              {recentCalls.map((session) => (
-                <Link
-                  key={session.id}
-                  href={`/app/sessions/${session.id}`}
-                  className="row-item"
-                >
-                  <span className="doc-icon">C</span>
-                  <span className="row-main">
-                    <span className="row-title">{session.title}</span>
-                    <span className="row-sub">
-                      {session.customerName ?? "No client named"} ·{" "}
-                      {session.durationSeconds
-                        ? `${Math.ceil(session.durationSeconds / 60)} min`
-                        : "in progress"}{" "}
-                      · {ago(session.createdAt)}
-                    </span>
-                  </span>
-                  <span className="btn-link">Open</span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+        }
+        tight
+      >
+        {recentCalls.length === 0 ? (
+          <EmptyState>
+            No calls yet.{" "}
+            <Link href="/app/coach" className="btn-link">
+              Start one
+            </Link>{" "}
+            with the next client conversation.
+          </EmptyState>
+        ) : (
+          recentCalls.map((session) => (
+            <InfoRow
+              key={session.id}
+              href={`/app/sessions/${session.id}`}
+              icon="C"
+              title={session.title}
+              subtitle={`${session.customerName ?? "No client named"} · ${
+                session.durationSeconds
+                  ? `${Math.ceil(session.durationSeconds / 60)} min`
+                  : "in progress"
+              } · ${ago(session.createdAt)}`}
+              trailing={<span className="btn-link">Open</span>}
+            />
+          ))
+        )}
+      </Panel>
     </div>
   );
 }

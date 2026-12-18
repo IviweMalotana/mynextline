@@ -1,14 +1,12 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
-import { features, env } from "@/lib/env";
 import { logout } from "@/app/actions/auth";
 import { DeleteWorkspaceForm } from "./DeleteWorkspaceForm";
 import { ChangePasswordForm } from "./ChangePasswordForm";
+import { Badge, InfoRow, PageHead, Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
-
-const localEdition = process.env.LOCAL_EDITION === "1";
 
 export default async function SettingsPage() {
   const user = await requireUser();
@@ -20,85 +18,57 @@ export default async function SettingsPage() {
 
   return (
     <div>
-      <div className="page-head">
-        <div>
-          <h1>Settings</h1>
-          <p>Workspace, sources and the model that writes the answers.</p>
-        </div>
-      </div>
+      <PageHead
+        title="Settings"
+        description="Workspace, sources and sign-in."
+      />
 
-      <div className="panel">
-        <div className="panel-head">
-          <h2>Workspace</h2>
-          <span className="badge accent">{user.companyName}</span>
-        </div>
-        <div className="panel-body">
-          <div className="row-list" style={{ margin: "-18px 0" }}>
-            <div className="row-item" style={{ paddingInline: 0 }}>
-              <span className="doc-icon">CO</span>
-              <span className="row-main">
-                <span className="row-title">{user.companyName}</span>
-                <span className="row-sub">Company workspace</span>
-              </span>
-            </div>
-            <div className="row-item" style={{ paddingInline: 0 }}>
-              <span className="doc-icon">YO</span>
-              <span className="row-main">
-                <span className="row-title">{user.name ?? "You"}</span>
-                <span className="row-sub">{user.email} · Owner</span>
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
+      <Panel
+        title="Workspace"
+        meta={<Badge tone="dark">{user.companyName}</Badge>}
+        tight
+      >
+        <InfoRow
+          icon="CO"
+          title={user.companyName}
+          subtitle="Company workspace"
+          trailing={<Badge>{sessions} calls</Badge>}
+        />
+        <InfoRow
+          icon="YO"
+          title={user.name ?? "You"}
+          subtitle={`${user.email} · Owner`}
+        />
+      </Panel>
 
-      <div className="panel">
-        <div className="panel-head">
-          <h2>Sources</h2>
-          <span className="badge">{documents} documents</span>
-        </div>
-        <div className="panel-body">
-          <p style={{ marginTop: 0, color: "var(--muted)", fontSize: 13 }}>
-            {documents} documents are indexed into {chunks} passages. Answers are
-            retrieved only from these files.
-          </p>
-          <Link href="/app/documents" className="btn secondary small">
-            Manage documents
-          </Link>
-        </div>
-      </div>
+      <Panel
+        title="Sources"
+        meta={<Badge>{documents} documents</Badge>}
+      >
+        <p style={{ marginTop: 0, color: "var(--muted)", fontSize: 13.5 }}>
+          {documents} documents are indexed into {chunks} passages. Answers are
+          retrieved only from these files.
+        </p>
+        <Link href="/app/documents" className="btn secondary small">
+          Manage documents
+        </Link>
+      </Panel>
 
-      <div className="panel">
-        <div className="panel-head">
-          <h2>Session</h2>
-        </div>
-        <div className="panel-body">
-          <form action={logout}>
-            <button className="btn secondary" type="submit">
-              Sign out
-            </button>
-          </form>
-        </div>
-      </div>
+      <Panel title="Session">
+        <form action={logout}>
+          <button className="btn secondary" type="submit">
+            Sign out
+          </button>
+        </form>
+      </Panel>
 
-      <div className="panel">
-        <div className="panel-head">
-          <h2>Password</h2>
-        </div>
-        <div className="panel-body">
-          <ChangePasswordForm />
-        </div>
-      </div>
+      <Panel title="Password">
+        <ChangePasswordForm />
+      </Panel>
 
-      <div className="panel">
-        <div className="panel-head">
-          <h2>Delete workspace</h2>
-          <span className="badge warn">Permanent</span>
-        </div>
-        <div className="panel-body">
-          <DeleteWorkspaceForm email={user.email} />
-        </div>
-      </div>
+      <Panel title="Delete workspace" meta={<Badge tone="warn">Permanent</Badge>}>
+        <DeleteWorkspaceForm email={user.email} />
+      </Panel>
     </div>
   );
 }

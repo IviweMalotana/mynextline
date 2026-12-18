@@ -16,6 +16,8 @@ import {
 import { features, env } from "@/lib/env";
 import { sendMailWithError } from "@/lib/mail";
 import { ConfirmButton } from "@/components/ConfirmButton";
+import { StatCard } from "@/components/ui";
+import { Table } from "@radix-ui/themes";
 
 export const dynamic = "force-dynamic";
 
@@ -192,23 +194,17 @@ export default async function AdminPage({
       )}
 
       <div className="stat-grid">
-        <div className="stat-card">
-          <div className="stat-label">MRR</div>
-          <div className="stat-value">{zar(mrr)}</div>
-          <div className="stat-sub">{paying.length} paying workspaces</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Provider cost</div>
-          <div className="stat-value">{zar(providerCost)}</div>
-          <div className="stat-sub">Deepgram + model, last 30 days</div>
-        </div>
-        <div className="stat-card">
-          <div className="stat-label">Gross margin</div>
-          <div className="stat-value">
-            {mrr > 0 ? `${Math.round((margin / mrr) * 100)}%` : "—"}
-          </div>
-          <div className="stat-sub">{zar(margin)} left after providers</div>
-        </div>
+        <StatCard label="MRR" value={zar(mrr)} sub={`${paying.length} paying workspaces`} />
+        <StatCard
+          label="Provider cost"
+          value={zar(providerCost)}
+          sub="Deepgram + model, last 30 days"
+        />
+        <StatCard
+          label="Gross margin"
+          value={mrr > 0 ? `${Math.round((margin / mrr) * 100)}%` : "—"}
+          sub={`${zar(margin)} left after providers`}
+        />
       </div>
 
       <div className="panel">
@@ -234,40 +230,40 @@ export default async function AdminPage({
 
           {paymentEvents.length > 0 && (
             <div className="admin-table-wrap" style={{ marginTop: 14 }}>
-              <table className="admin-table" style={{ minWidth: 620 }}>
-                <thead>
-                  <tr>
-                    <th>When</th>
-                    <th>Product</th>
-                    <th>Event</th>
-                    <th>Reference</th>
-                    <th>Amount</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table.Root size="1" variant="surface" className="admin-radix-table" style={{ minWidth: 620 }}>
+                <Table.Header>
+                  <Table.Row>
+                    <Table.ColumnHeaderCell>When</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>Product</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>Event</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>Reference</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>Amount</Table.ColumnHeaderCell>
+                    <Table.ColumnHeaderCell>Status</Table.ColumnHeaderCell>
+                  </Table.Row>
+                </Table.Header>
+                <Table.Body>
                   {paymentEvents.map((event) => (
-                    <tr key={event.id}>
-                      <td className="small">
+                    <Table.Row key={event.id}>
+                      <Table.Cell className="small">
                         {event.createdAt.toLocaleDateString("en-GB")}{" "}
                         {event.createdAt.toLocaleTimeString("en-GB", {
                           hour: "2-digit",
                           minute: "2-digit",
                         })}
-                      </td>
-                      <td>
+                      </Table.Cell>
+                      <Table.Cell>
                         <span className={`product-tag ${event.product}`}>
                           {event.product === "sales" ? "whatsmynextline" : "Baton"}
                         </span>
-                      </td>
-                      <td className="small">{event.event}</td>
-                      <td className="small mono">{event.reference ?? "—"}</td>
-                      <td className="small">
+                      </Table.Cell>
+                      <Table.Cell className="small">{event.event}</Table.Cell>
+                      <Table.Cell className="small mono">{event.reference ?? "—"}</Table.Cell>
+                      <Table.Cell className="small">
                         {event.amount !== null
                           ? zar(event.amount / 100)
                           : "—"}
-                      </td>
-                      <td>
+                      </Table.Cell>
+                      <Table.Cell>
                         <span
                           className={`flag ${
                             event.status === "failed" ? "danger" : ""
@@ -275,11 +271,11 @@ export default async function AdminPage({
                         >
                           {event.status}
                         </span>
-                      </td>
-                    </tr>
+                      </Table.Cell>
+                    </Table.Row>
                   ))}
-                </tbody>
-              </table>
+                </Table.Body>
+              </Table.Root>
             </div>
           )}
         </div>
@@ -379,21 +375,21 @@ export default async function AdminPage({
           <span className="badge">{rows.length}</span>
         </div>
         <div className="panel-body tight admin-table-wrap">
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th>Workspace</th>
-                <th>Plan</th>
-                <th>Minutes</th>
-                <th>Revenue</th>
-                <th>Cost</th>
-                <th>Margin</th>
-                <th>Billing</th>
-                <th>Last active</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
+          <Table.Root size="1" variant="surface" className="admin-radix-table">
+            <Table.Header>
+              <Table.Row>
+                <Table.ColumnHeaderCell>Workspace</Table.ColumnHeaderCell>
+                <Table.ColumnHeaderCell>Plan</Table.ColumnHeaderCell>
+                <Table.ColumnHeaderCell>Minutes</Table.ColumnHeaderCell>
+                <Table.ColumnHeaderCell>Revenue</Table.ColumnHeaderCell>
+                <Table.ColumnHeaderCell>Cost</Table.ColumnHeaderCell>
+                <Table.ColumnHeaderCell>Margin</Table.ColumnHeaderCell>
+                <Table.ColumnHeaderCell>Billing</Table.ColumnHeaderCell>
+                <Table.ColumnHeaderCell>Last active</Table.ColumnHeaderCell>
+                <Table.ColumnHeaderCell>Actions</Table.ColumnHeaderCell>
+              </Table.Row>
+            </Table.Header>
+            <Table.Body>
               {rows.map((row) => {
                 const { company, wallet } = row;
                 const selectedPlan =
@@ -401,8 +397,8 @@ export default async function AdminPage({
                     ? "paused"
                     : normalizePlanId(company.plan) ?? "trial";
                 return (
-                  <tr key={company.id}>
-                    <td>
+                  <Table.Row key={company.id}>
+                    <Table.Cell>
                       <strong>{company.name}</strong>
                       <div className="small muted">
                         {row.owner?.email ?? "no owner"}
@@ -410,16 +406,16 @@ export default async function AdminPage({
                       <div className="small muted">
                         {company._count.documents} files · {company._count.sessions} sessions
                       </div>
-                    </td>
-                    <td>
+                    </Table.Cell>
+                    <Table.Cell>
                       <span className="badge">{wallet.planName}</span>
                       {company.trialEndsAt && company.plan === "trial" && (
                         <div className="small muted">
                           ends {company.trialEndsAt.toLocaleDateString("en-GB")}
                         </div>
                       )}
-                    </td>
-                    <td>
+                    </Table.Cell>
+                    <Table.Cell>
                       <strong>{wallet.used}</strong>
                       <span className="muted"> / {wallet.limit}</span>
                       <div className="small muted">{wallet.remaining} left</div>
@@ -432,16 +428,16 @@ export default async function AdminPage({
                       {wallet.bonus > 0 && (
                         <div className="small muted">+{wallet.bonus} credits</div>
                       )}
-                    </td>
-                    <td>
+                    </Table.Cell>
+                    <Table.Cell>
                       {row.revenue > 0 ? zar(row.revenue) : "—"}
                       <div className="small muted">{company.plan}</div>
-                    </td>
-                    <td>{zar(row.cost)}</td>
-                    <td className={row.margin < 0 ? "console-negative" : undefined}>
+                    </Table.Cell>
+                    <Table.Cell>{zar(row.cost)}</Table.Cell>
+                    <Table.Cell className={row.margin < 0 ? "console-negative" : undefined}>
                       {row.revenue > 0 ? zar(row.margin) : "—"}
-                    </td>
-                    <td className="small">
+                    </Table.Cell>
+                    <Table.Cell className="small">
                       {row.company.payments[0] ? (
                         <>
                           <div>
@@ -508,9 +504,9 @@ export default async function AdminPage({
                           cancels at period end
                         </div>
                       )}
-                    </td>
-                    <td className="small">{ago(company.lastActiveAt)}</td>
-                    <td>
+                    </Table.Cell>
+                    <Table.Cell className="small">{ago(company.lastActiveAt)}</Table.Cell>
+                    <Table.Cell>
                       <form action={updateCompanyPlan} className="admin-actions">
                         <input type="hidden" name="companyId" value={company.id} />
                         <select name="plan" defaultValue={selectedPlan}>
@@ -555,12 +551,12 @@ export default async function AdminPage({
                           Reset usage
                         </button>
                       </form>
-                    </td>
-                  </tr>
+                    </Table.Cell>
+                  </Table.Row>
                 );
               })}
-            </tbody>
-          </table>
+            </Table.Body>
+          </Table.Root>
         </div>
       </div>
 

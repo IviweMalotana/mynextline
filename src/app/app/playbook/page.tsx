@@ -15,7 +15,7 @@ export default async function PlaybookPage() {
           <h1>Playbook</h1>
           <p>
             How you want to be coached: discovery, objections, closing, and the words
-            you actually use. Defaults are Hormozi-inspired; replace them.
+            you actually use. The first draft is a starting point; replace it with your own words.
           </p>
         </div>
       </div>

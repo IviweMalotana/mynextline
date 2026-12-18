@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { AskForm } from "@/components/AskForm";
 import { deleteSession } from "@/app/actions/sessions";
 import { parseRecap } from "@/lib/coaching/recap";
+import { Badge, EmptyState, Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -66,7 +67,7 @@ export default async function SessionPage({
           <Link href="/app/sessions" className="btn-link">
             ← Calls
           </Link>
-          <h1 style={{ marginTop: 6 }}>{session.title}</h1>
+          <h1 style={{ marginTop: 8 }}>{session.title}</h1>
           <p>
             {session.customerName ?? "No client named"} ·{" "}
             {session.durationSeconds
@@ -75,8 +76,11 @@ export default async function SessionPage({
             · {session.messages.length} lines
           </p>
         </div>
-        <div className="row" style={{ gap: 8 }}>
-          <a className="btn secondary small" href={`/api/sessions/${session.id}/transcript`}>
+        <div className="page-actions">
+          <a
+            className="btn secondary small"
+            href={`/api/sessions/${session.id}/transcript`}
+          >
             Download transcript
           </a>
           <form action={deleteSession}>
@@ -89,46 +93,47 @@ export default async function SessionPage({
       </div>
 
       {recap && (
-        <div className="panel" style={{ marginBottom: 16 }}>
-          <div className="panel-head">
-            <h2>Recap</h2>
-            <span className="badge">
+        <Panel
+          title="Recap"
+          meta={
+            <Badge>
               {recap.generatedBy === "fallback" ? "Auto" : recap.generatedBy}
-            </span>
-          </div>
-          <div className="panel-body">
-            <p style={{ marginTop: 0 }}>{recap.summary}</p>
-            {recap.objections.length > 0 && (
-              <>
-                <h3 style={{ fontSize: 13, margin: "14px 0 6px" }}>Objections</h3>
-                <ul style={{ margin: 0, paddingLeft: 18 }}>
-                  {recap.objections.map((item, i) => (
-                    <li key={i}>{item}</li>
-                  ))}
-                </ul>
-              </>
-            )}
-            {recap.nextSteps.length > 0 && (
-              <>
-                <h3 style={{ fontSize: 13, margin: "14px 0 6px" }}>Next steps</h3>
-                <ul style={{ margin: 0, paddingLeft: 18 }}>
-                  {recap.nextSteps.map((item, i) => (
-                    <li key={i}>{item}</li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-        </div>
+            </Badge>
+          }
+        >
+          <p style={{ marginTop: 0 }}>{recap.summary}</p>
+          {recap.objections.length > 0 && (
+            <>
+              <h3 className="recap-label">Objections</h3>
+              <ul className="recap-list">
+                {recap.objections.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {recap.nextSteps.length > 0 && (
+            <>
+              <h3 className="recap-label">Next steps</h3>
+              <ul className="recap-list">
+                {recap.nextSteps.map((item, i) => (
+                  <li key={i}>{item}</li>
+                ))}
+              </ul>
+            </>
+          )}
+        </Panel>
       )}
 
       {isCoach ? (
         <div className="coach-transcript">
           {session.messages.length === 0 && (
-            <div className="empty">
-              This call has no transcript. Start a new call and speak, or type the
-              client's lines.
-            </div>
+            <Panel>
+              <EmptyState>
+                This call has no transcript. Start a new call and speak, or type
+                the client&apos;s lines.
+              </EmptyState>
+            </Panel>
           )}
 
           {session.messages.map((message) => {
@@ -167,13 +172,13 @@ export default async function SessionPage({
           })}
         </div>
       ) : (
-        <div className="panel">
+        <Panel>
           <div className="thread">
             {session.messages.length === 0 && (
-              <div className="empty">
+              <EmptyState>
                 Ask the first question. Answers are grounded in your uploaded
                 files.
-              </div>
+              </EmptyState>
             )}
             {session.messages.map((message) => {
               const citations =
@@ -184,7 +189,7 @@ export default async function SessionPage({
                   className={`msg ${message.role === "user" ? "user" : "assistant"}`}
                 >
                   <span className="msg-avatar">
-                    {message.role === "user" ? "You" : "SA"}
+                    {message.role === "user" ? "You" : "W"}
                   </span>
                   <div className="msg-body">
                     <div className="msg-name">
@@ -194,10 +199,7 @@ export default async function SessionPage({
                     {citations.length > 0 && (
                       <div className="citations">
                         {citations.map((citation, i) => (
-                          <div
-                            key={`${message.id}-${i}`}
-                            className="citation"
-                          >
+                          <div key={`${message.id}-${i}`} className="citation">
                             <div className="citation-head">
                               Source · {citation.documentName ?? "Company file"}
                             </div>
@@ -215,7 +217,7 @@ export default async function SessionPage({
             <div id="latest" />
           </div>
           <AskForm sessionId={session.id} />
-        </div>
+        </Panel>
       )}
     </div>
   );
