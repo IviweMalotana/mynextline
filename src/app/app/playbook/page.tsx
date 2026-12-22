@@ -12,7 +12,7 @@ export default async function PlaybookPage() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Playbook</h1>
+          <h1>My sales playbook</h1>
           <p>
             How you want to be coached: discovery, objections, closing, and the words
             you actually use. The first draft is a starting point; replace it with your own words.
