@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
@@ -24,31 +25,117 @@ function ago(date: Date): string {
   return `${Math.round(hours / 24)}d ago`;
 }
 
+function when(date: Date): string {
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+type CoachSessionSummary = {
+  id: string;
+  title: string;
+  customerName: string | null;
+  durationSeconds: number;
+  createdAt: Date;
+};
+
+const historyLink = (
+  <Link href="/app/sessions" className="btn-link">
+    Full history
+  </Link>
+);
+
+async function RecentActivity({ companyId }: { companyId: string }) {
+  let sessions: CoachSessionSummary[] = [];
+  let failed = false;
+
+  try {
+    sessions = await db.session.findMany({
+      where: { companyId, mode: "coach" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: 3,
+      select: {
+        id: true,
+        title: true,
+        customerName: true,
+        durationSeconds: true,
+        createdAt: true,
+      },
+    });
+  } catch {
+    failed = true;
+  }
+
+  return (
+    <Panel title="Recent activity" action={historyLink} tight>
+      {failed ? (
+        <EmptyState>
+          Recent activity could not load.{" "}
+          <Link href="/app/sessions" className="btn-link">
+            Open your history
+          </Link>
+          .
+        </EmptyState>
+      ) : sessions.length === 0 ? (
+        <EmptyState>
+          No coached sessions yet.{" "}
+          <Link href="/app/coach" className="btn-link">
+            Start a call
+          </Link>{" "}
+          and it will appear here.
+        </EmptyState>
+      ) : (
+        <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          {sessions.map((session) => (
+            <li key={session.id}>
+              <InfoRow
+                href={`/app/sessions/${session.id}`}
+                icon="C"
+                title={session.title}
+                subtitle={`${session.customerName ?? "No client named"} · ${
+                  session.durationSeconds
+                    ? `${Math.ceil(session.durationSeconds / 60)} min`
+                    : "no duration"
+                } · ${when(session.createdAt)} (${ago(session.createdAt)})`}
+                trailing={<span className="btn-link">Open</span>}
+              />
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+function RecentActivityLoading() {
+  return (
+    <Panel title="Recent activity" action={historyLink} tight>
+      <EmptyState>Loading your latest coached sessions…</EmptyState>
+    </Panel>
+  );
+}
+
 export default async function Dashboard() {
   const user = await requireUser();
   await rollPeriod(user.companyId);
 
-  const [company, documents, calls, recentCalls, recentDocs, playbook] =
-    await Promise.all([
-      db.company.findUnique({ where: { id: user.companyId } }),
-      db.document.count({ where: { companyId: user.companyId, status: "ready" } }),
-      db.session.count({ where: { companyId: user.companyId, mode: "coach" } }),
-      db.session.findMany({
-        where: { companyId: user.companyId, mode: "coach" },
-        orderBy: { createdAt: "desc" },
-        take: 4,
-      }),
-      db.document.findMany({
-        where: { companyId: user.companyId },
-        orderBy: { createdAt: "desc" },
-        take: 4,
-        select: { id: true, name: true, chunkCount: true, createdAt: true },
-      }),
-      db.playbook.findUnique({
-        where: { companyId: user.companyId },
-        select: { content: true },
-      }),
-    ]);
+  const [company, documents, calls, recentDocs, playbook] = await Promise.all([
+    db.company.findUnique({ where: { id: user.companyId } }),
+    db.document.count({ where: { companyId: user.companyId, status: "ready" } }),
+    db.session.count({ where: { companyId: user.companyId, mode: "coach" } }),
+    db.document.findMany({
+      where: { companyId: user.companyId },
+      orderBy: { createdAt: "desc" },
+      take: 4,
+      select: { id: true, name: true, chunkCount: true, createdAt: true },
+    }),
+    db.playbook.findUnique({
+      where: { companyId: user.companyId },
+      select: { content: true },
+    }),
+  ]);
 
   if (!company) return null;
 
@@ -170,40 +257,9 @@ export default async function Dashboard() {
         </Panel>
       )}
 
-      <Panel
-        title="Recent calls"
-        action={
-          <Link href="/app/sessions" className="btn-link">
-            View all
-          </Link>
-        }
-        tight
-      >
-        {recentCalls.length === 0 ? (
-          <EmptyState>
-            No calls yet.{" "}
-            <Link href="/app/coach" className="btn-link">
-              Start one
-            </Link>{" "}
-            with the next client conversation.
-          </EmptyState>
-        ) : (
-          recentCalls.map((session) => (
-            <InfoRow
-              key={session.id}
-              href={`/app/sessions/${session.id}`}
-              icon="C"
-              title={session.title}
-              subtitle={`${session.customerName ?? "No client named"} · ${
-                session.durationSeconds
-                  ? `${Math.ceil(session.durationSeconds / 60)} min`
-                  : "in progress"
-              } · ${ago(session.createdAt)}`}
-              trailing={<span className="btn-link">Open</span>}
-            />
-          ))
-        )}
-      </Panel>
+      <Suspense fallback={<RecentActivityLoading />}>
+        <RecentActivity companyId={user.companyId} />
+      </Suspense>
     </div>
   );
 }
