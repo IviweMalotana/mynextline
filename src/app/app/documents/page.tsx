@@ -40,7 +40,21 @@ export default async function DocumentsPage() {
     <div>
       <PageHead
         title="Documents"
-        description="The source of truth for every answer. Upload the files a good colleague would reach for."
+        description={
+          <>
+            The source of truth for every answer. Upload the files a good colleague would reach for.
+            <span
+              style={{
+                display: "block",
+                marginTop: 6,
+                color: "var(--faint)",
+                fontSize: 12,
+              }}
+            >
+              Uploaded files are private to your workspace
+            </span>
+          </>
+        }
         action={
           <Link href="/app/sessions" className="btn secondary small">
             Ask a question
