@@ -12,7 +12,15 @@ export default async function PlaybookPage() {
     <div>
       <div className="page-head">
         <div>
-          <h1>Playbook</h1>
+          <h1>
+            Playbook{" "}
+            <span
+              className="badge"
+              style={{ marginLeft: 8, fontStyle: "normal" }}
+            >
+              Beta
+            </span>
+          </h1>
           <p>
             How you want to be coached: discovery, objections, closing, and the words
             you actually use. The first draft is a starting point; replace it with your own words.
