@@ -40,6 +40,7 @@ export default async function DocumentsPage() {
     <div>
       <PageHead
         title="Documents"
+        badge={<Badge style={{ textTransform: "none" }}>Beta</Badge>}
         description="The source of truth for every answer. Upload the files a good colleague would reach for."
         action={
           <Link href="/app/sessions" className="btn secondary small">

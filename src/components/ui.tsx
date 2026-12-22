@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import Link from "next/link";
 import {
   Badge as RadixBadge,
@@ -16,9 +16,11 @@ type BadgeTone = "neutral" | "dark" | "warn" | "danger";
 export function Badge({
   children,
   tone = "neutral",
+  style,
 }: {
   children: ReactNode;
   tone?: BadgeTone;
+  style?: CSSProperties;
 }) {
   const color =
     tone === "danger" ? "red" : tone === "warn" ? "amber" : "gray";
@@ -29,6 +31,7 @@ export function Badge({
       radius="full"
       size="1"
       className="ui-badge"
+      style={style}
     >
       {children}
     </RadixBadge>
@@ -39,15 +42,36 @@ export function PageHead({
   title,
   description,
   action,
+  badge,
 }: {
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
+  badge?: ReactNode;
 }) {
   return (
     <div className="page-head">
       <div>
-        <h1>{title}</h1>
+        <h1
+          style={
+            badge
+              ? {
+                  display: "flex",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 10,
+                }
+              : undefined
+          }
+        >
+          {title}
+          {badge ? (
+            <>
+              {" "}
+              {badge}
+            </>
+          ) : null}
+        </h1>
         {description && <p>{description}</p>}
       </div>
       {action && <div className="page-actions">{action}</div>}
