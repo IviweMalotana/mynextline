@@ -3,31 +3,40 @@ import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { createSession } from "@/app/actions/sessions";
 import { SubmitButton } from "@/components/SubmitButton";
-import {
-  Badge,
-  EmptyState,
-  InfoRow,
-  PageHead,
-  Panel,
-} from "@/components/ui";
+import { SessionsTable } from "@/components/SessionsTable";
+import { Badge, EmptyState, PageHead, Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
-function when(date: Date): string {
-  return date.toLocaleDateString("en-GB", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
-export default async function SessionsPage() {
+export default async function SessionsPage({
+  searchParams,
+}: {
+  searchParams?:
+    | Record<string, string | string[] | undefined>
+    | Promise<Record<string, string | string[] | undefined>>;
+}) {
   const user = await requireUser();
+  const params = await Promise.resolve(searchParams);
+  const rawView = params?.view;
+  const view =
+    (Array.isArray(rawView) ? rawView[0] : rawView) === "archived"
+      ? "archived"
+      : "active";
+
   const sessions = await db.session.findMany({
-    where: { companyId: user.companyId },
+    where: {
+      companyId: user.companyId,
+      archivedAt: view === "archived" ? { not: null } : null,
+    },
     orderBy: { createdAt: "desc" },
     include: { _count: { select: { messages: true } } },
   });
+
+  const role =
+    (user as unknown as { role?: string; companyRole?: string }).role ??
+    (user as unknown as { companyRole?: string }).companyRole;
+  const canArchive =
+    role === undefined || role.toUpperCase() !== "MEMBER";
 
   return (
     <div>
@@ -63,35 +72,50 @@ export default async function SessionsPage() {
         </p>
       </Panel>
 
-      <Panel title="History" meta={<Badge>{sessions.length}</Badge>} tight>
+      <Panel
+        title={view === "archived" ? "Archived calls" : "History"}
+        meta={<Badge>{sessions.length}</Badge>}
+        action={
+          <div style={{ display: "flex", gap: "8px" }}>
+            <Link
+              href="/app/sessions"
+              className={view === "active" ? "btn" : "btn-link"}
+              aria-current={view === "active" ? "page" : undefined}
+            >
+              Active
+            </Link>
+            <Link
+              href="/app/sessions?view=archived"
+              className={view === "archived" ? "btn" : "btn-link"}
+              aria-current={view === "archived" ? "page" : undefined}
+            >
+              Archived
+            </Link>
+          </div>
+        }
+        tight
+      >
         {sessions.length === 0 ? (
           <EmptyState>
-            Nothing here yet.{" "}
-            <Link href="/app/coach" className="btn-link">
-              Start a call
-            </Link>{" "}
-            with the next client conversation, or ask a customer question
-            above.
+            {view === "archived" ? (
+              "No archived calls yet. Calls you archive will stay here until you restore them."
+            ) : (
+              <>
+                Nothing here yet.{" "}
+                <Link href="/app/coach" className="btn-link">
+                  Start a call
+                </Link>{" "}
+                with the next client conversation, or ask a customer question
+                above.
+              </>
+            )}
           </EmptyState>
         ) : (
-          sessions.map((session) => (
-            <InfoRow
-              key={session.id}
-              href={`/app/sessions/${session.id}`}
-              icon={session.mode === "coach" ? "C" : "Q"}
-              title={session.title}
-              subtitle={`${session.customerName ?? "No client named"} · ${
-                session.durationSeconds
-                  ? `${Math.ceil(session.durationSeconds / 60)} min`
-                  : "no duration"
-              } · ${session._count.messages} lines · ${when(session.createdAt)}`}
-              trailing={
-                <Badge tone={session.mode === "coach" ? "dark" : "neutral"}>
-                  {session.mode === "coach" ? "Coached" : "Q&A"}
-                </Badge>
-              }
-            />
-          ))
+          <SessionsTable
+            sessions={sessions}
+            view={view}
+            canArchive={canArchive}
+          />
         )}
       </Panel>
     </div>

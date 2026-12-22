@@ -7,6 +7,33 @@ import { db } from "@/lib/db";
 import { retrieve } from "@/lib/retrieval";
 import { answerQuestion, type HistoryMessage } from "@/lib/ai";
 
+export type BulkArchiveResult = {
+  archived: number;
+  skipped: string[];
+  denied: string[];
+};
+
+export type BulkRestoreResult = {
+  restored: number;
+  skipped: string[];
+  denied: string[];
+};
+
+const MAX_BULK_IDS = 500;
+
+function normalizeIds(ids: unknown): string[] {
+  if (!Array.isArray(ids)) return [];
+  const unique = new Set<string>();
+  for (const raw of ids) {
+    if (typeof raw !== "string") continue;
+    const id = raw.trim();
+    if (!id) continue;
+    unique.add(id);
+    if (unique.size >= MAX_BULK_IDS) break;
+  }
+  return [...unique];
+}
+
 export async function createSession(formData: FormData): Promise<void> {
   const user = await requireUser();
   const title = String(formData.get("title") ?? "").trim() || "Untitled conversation";
@@ -72,4 +99,90 @@ export async function deleteSession(formData: FormData): Promise<void> {
   await db.session.deleteMany({ where: { id, companyId: user.companyId } });
   revalidatePath("/app/sessions");
   redirect("/app/sessions");
+}
+
+export async function bulkArchiveSessions(
+  ids: string[],
+): Promise<BulkArchiveResult> {
+  const user = await requireUser();
+  const wanted = normalizeIds(ids);
+  if (wanted.length === 0) return { archived: 0, skipped: [], denied: [] };
+
+  const owned = await db.session.findMany({
+    where: { companyId: user.companyId, id: { in: wanted } },
+    select: { id: true, archivedAt: true },
+  });
+
+  const ownedIds = new Set(owned.map((s) => s.id));
+  const denied = wanted.filter((id) => !ownedIds.has(id));
+  const skipped = owned
+    .filter((s) => s.archivedAt !== null)
+    .map((s) => s.id);
+  const targetIds = owned
+    .filter((s) => s.archivedAt === null)
+    .map((s) => s.id);
+
+  let archived = 0;
+  if (targetIds.length > 0) {
+    const result = await db.session.updateMany({
+      where: {
+        companyId: user.companyId,
+        archivedAt: null,
+        id: { in: targetIds },
+      },
+      data: { archivedAt: new Date() },
+    });
+    archived = result.count;
+  }
+
+  revalidatePath("/app/sessions");
+  revalidatePath("/app/sessions?view=archived");
+  if (archived > 0) {
+    for (const id of targetIds) revalidatePath(`/app/sessions/${id}`);
+  }
+
+  return { archived, skipped, denied };
+}
+
+export async function bulkRestoreSessions(
+  ids: string[],
+): Promise<BulkRestoreResult> {
+  const user = await requireUser();
+  const wanted = normalizeIds(ids);
+  if (wanted.length === 0) return { restored: 0, skipped: [], denied: [] };
+
+  const owned = await db.session.findMany({
+    where: { companyId: user.companyId, id: { in: wanted } },
+    select: { id: true, archivedAt: true },
+  });
+
+  const ownedIds = new Set(owned.map((s) => s.id));
+  const denied = wanted.filter((id) => !ownedIds.has(id));
+  const skipped = owned
+    .filter((s) => s.archivedAt === null)
+    .map((s) => s.id);
+  const targetIds = owned
+    .filter((s) => s.archivedAt !== null)
+    .map((s) => s.id);
+
+  let restored = 0;
+  if (targetIds.length > 0) {
+    const result = await db.session.updateMany({
+      where: {
+        companyId: user.companyId,
+        archivedAt: { not: null },
+        id: { in: targetIds },
+      },
+      data: { archivedAt: null },
+    });
+    restored = result.count;
+  }
+
+  revalidatePath("/app/sessions");
+  revalidatePath("/app/sessions?view=archived");
+  if (restored > 0) {
+    for (const id of targetIds) revalidatePath(`/app/sessions/${id}`);
+  }
+
+  return { restored, skipped, denied };
 }

@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { AskForm } from "@/components/AskForm";
-import { deleteSession } from "@/app/actions/sessions";
+import { bulkRestoreSessions, deleteSession } from "@/app/actions/sessions";
 import { parseRecap } from "@/lib/coaching/recap";
 import { Badge, EmptyState, Panel } from "@/components/ui";
 
@@ -40,6 +41,16 @@ function parseCitations(raw: string): Citation[] {
   }
 }
 
+async function restoreSession(formData: FormData): Promise<void> {
+  "use server";
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) return;
+  await bulkRestoreSessions([id]);
+  revalidatePath("/app/sessions");
+  revalidatePath("/app/sessions?view=archived");
+  revalidatePath(`/app/sessions/${id}`);
+}
+
 export default async function SessionPage({
   params,
 }: {
@@ -52,6 +63,12 @@ export default async function SessionPage({
     include: { messages: { orderBy: { createdAt: "asc" } } },
   });
   if (!session) notFound();
+
+  const role =
+    (user as unknown as { role?: string; companyRole?: string }).role ??
+    (user as unknown as { companyRole?: string }).companyRole;
+  const canArchive = role === undefined || role.toUpperCase() !== "MEMBER";
+  const isArchived = session.archivedAt !== null;
 
   const isCoach = session.mode === "coach";
   const recap = isCoach
@@ -67,7 +84,14 @@ export default async function SessionPage({
           <Link href="/app/sessions" className="btn-link">
             ← Calls
           </Link>
-          <h1 style={{ marginTop: 8 }}>{session.title}</h1>
+          <h1 style={{ marginTop: 8 }}>
+            {session.title}
+            {isArchived && (
+              <span style={{ marginLeft: 8, verticalAlign: "middle" }}>
+                <Badge tone="warn">Archived</Badge>
+              </span>
+            )}
+          </h1>
           <p>
             {session.customerName ?? "No client named"} ·{" "}
             {session.durationSeconds
@@ -77,6 +101,14 @@ export default async function SessionPage({
           </p>
         </div>
         <div className="page-actions">
+          {isArchived && canArchive && (
+            <form action={restoreSession}>
+              <input type="hidden" name="id" value={session.id} />
+              <button className="btn secondary small" type="submit">
+                Restore
+              </button>
+            </form>
+          )}
           <a
             className="btn secondary small"
             href={`/api/sessions/${session.id}/transcript`}

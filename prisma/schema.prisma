@@ -262,7 +262,7 @@ model Session {
   updatedAt    DateTime @updatedAt
 
   messages Message[]
-
+  archivedAt DateTime?
   @@index([companyId])
 }
 
