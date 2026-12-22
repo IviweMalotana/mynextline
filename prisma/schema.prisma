@@ -48,6 +48,7 @@ model Company {
   chunks    DocumentChunk[]
   sessions  Session[]
   playbook  Playbook?
+  playbookCopies PlaybookCopy[]
   usage     UsageEvent[]
   credits   MinuteCredit[]
   payments  Payment[]
@@ -144,6 +145,7 @@ model User {
   memberships Membership[]
   resets      PasswordReset[]
   verifications EmailVerification[]
+  playbookCopies PlaybookCopy[]
 }
 
 /// A single-use password reset link. Only the token hash is stored, so a
@@ -196,6 +198,24 @@ model Playbook {
   content   String   @default("")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+// A user-owned copy of the default playbook. Kept separate from Playbook so the
+// default content is never mutated by duplicating or editing a copy. Names are
+// unique per owner so collisions get a numeric suffix.
+model PlaybookCopy {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name      String
+  content   String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, name])
+  @@index([companyId])
 }
 
 // Every paid call is recorded so the owner can see minutes, tokens and the

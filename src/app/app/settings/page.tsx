@@ -2,14 +2,26 @@ import Link from "next/link";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { logout } from "@/app/actions/auth";
+import { duplicatePlaybook } from "@/app/actions/playbook";
 import { DeleteWorkspaceForm } from "./DeleteWorkspaceForm";
 import { ChangePasswordForm } from "./ChangePasswordForm";
 import { Badge, InfoRow, PageHead, Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({
+  searchParams,
+}: {
+  searchParams?:
+    | { copied?: string | string[]; copyError?: string | string[] }
+    | Promise<{ copied?: string | string[]; copyError?: string | string[] }>;
+}) {
   const user = await requireUser();
+  const params = (await searchParams) ?? {};
+  const copiedRaw = params.copied;
+  const copiedName = Array.isArray(copiedRaw) ? copiedRaw[0] : copiedRaw;
+  const copyError = Boolean(params.copyError);
+
   const [documents, chunks, sessions] = await Promise.all([
     db.document.count({ where: { companyId: user.companyId } }),
     db.documentChunk.count({ where: { companyId: user.companyId } }),
@@ -52,6 +64,32 @@ export default async function SettingsPage() {
         <Link href="/app/documents" className="btn secondary small">
           Manage documents
         </Link>
+      </Panel>
+
+      <Panel title="Playbook" meta={<Badge>Default</Badge>}>
+        {copiedName ? (
+          <p
+            role="status"
+            style={{ marginTop: 0, color: "var(--muted)", fontSize: 13.5 }}
+          >
+            Created &ldquo;{copiedName}&rdquo;. You own this copy — the default
+            playbook is unchanged.
+          </p>
+        ) : null}
+        {copyError ? (
+          <p style={{ marginTop: 0, color: "var(--muted)", fontSize: 13.5 }}>
+            Could not create a copy just now. Please try again.
+          </p>
+        ) : null}
+        <p style={{ marginTop: 0, color: "var(--muted)", fontSize: 13.5 }}>
+          Make your own copy of the default coaching playbook. The default is
+          never changed, so other users keep the standard content.
+        </p>
+        <form action={duplicatePlaybook}>
+          <button className="btn secondary" type="submit">
+            Duplicate default playbook
+          </button>
+        </form>
       </Panel>
 
       <Panel title="Session">

@@ -1,9 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/guards";
-import { DEFAULT_PLAYBOOK } from "@/lib/coaching/playbook";
+import {
+  DEFAULT_PLAYBOOK,
+  duplicateDefaultPlaybook,
+} from "@/lib/coaching/playbook";
 
 export type PlaybookState = { error?: string; saved?: boolean } | undefined;
 
@@ -33,4 +37,13 @@ export async function resetPlaybook(): Promise<void> {
     update: { content: DEFAULT_PLAYBOOK },
   });
   revalidatePath("/app/playbook");
+}
+
+export async function duplicatePlaybook(): Promise<void> {
+  const user = await requireUser();
+  const copy = await duplicateDefaultPlaybook(user.id, user.companyId);
+  if (!copy) {
+    redirect("/app/settings?copyError=1");
+  }
+  redirect(`/app/settings?copied=${encodeURIComponent(copy.name)}`);
 }

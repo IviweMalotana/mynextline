@@ -66,6 +66,9 @@ you understand the problem.
 - Under 25 words per suggested line.
 - If the client is upset, acknowledge it before asking another question.`;
 
+/** Suggested name for a user-owned copy of the default playbook. */
+export const DUPLICATE_PLAYBOOK_BASE = "Copy of Default Playbook";
+
 export async function ensurePlaybook(companyId: string): Promise<string> {
   const existing = await db.playbook.findUnique({ where: { companyId } });
   if (existing) return existing.content;
@@ -73,4 +76,42 @@ export async function ensurePlaybook(companyId: string): Promise<string> {
     data: { companyId, content: DEFAULT_PLAYBOOK },
   });
   return created.content;
+}
+
+/**
+ * Create a user-owned copy of the default playbook.
+ *
+ * The default content is a constant and is only ever read, so copying or later
+ * editing a copy never affects the default or other users. Names are unique per
+ * owner; on collision we append "(2)", "(3)" and so on, retrying on a race.
+ */
+export async function duplicateDefaultPlaybook(
+  userId: string,
+  companyId: string
+): Promise<{ id: string; name: string } | null> {
+  const existing = await db.playbookCopy.findMany({
+    where: { userId, name: { startsWith: DUPLICATE_PLAYBOOK_BASE } },
+    select: { name: true },
+  });
+  const taken = new Set(existing.map((copy) => copy.name));
+
+  let name = DUPLICATE_PLAYBOOK_BASE;
+  let suffix = 2;
+  while (taken.has(name)) {
+    name = `${DUPLICATE_PLAYBOOK_BASE} (${suffix})`;
+    suffix += 1;
+  }
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    try {
+      return await db.playbookCopy.create({
+        data: { userId, companyId, name, content: DEFAULT_PLAYBOOK },
+        select: { id: true, name: true },
+      });
+    } catch {
+      name = `${DUPLICATE_PLAYBOOK_BASE} (${suffix})`;
+      suffix += 1;
+    }
+  }
+  return null;
 }
