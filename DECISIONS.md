@@ -3,6 +3,16 @@
 The review asked what was decided rather than generated. These are the calls
 that shaped whatsmynextline, and why.
 
+## Playbook save button says "Save changes"
+
+The playbook page has one button for every state — new, existing, edited — so its
+label is "Save changes" rather than "Save playbook". The button text is the
+accessible name (no aria-label or title overrides it), the save handler,
+disabled state and "Saved" confirmation are unchanged, and the old wording no
+longer appears on the page. Help content and screenshots held by the team that
+still show "Save playbook" are identified for the request owner to update; final
+confirmation of that list is theirs.
+
 ## Metering lives in the audio route
 
 `/api/deepgram/stream` checks the wallet before it opens the upstream stream,
