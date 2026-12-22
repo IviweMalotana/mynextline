@@ -3,42 +3,18 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { AskForm } from "@/components/AskForm";
+import { DownloadTranscriptButton } from "@/components/DownloadTranscriptButton";
 import { deleteSession } from "@/app/actions/sessions";
 import { parseRecap } from "@/lib/coaching/recap";
+import {
+  parseCitations,
+  parseCues,
+  transcriptFileName,
+  transcriptLines,
+} from "@/lib/transcript";
 import { Badge, EmptyState, Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
-
-interface Cue {
-  kind?: string;
-  title?: string;
-  say?: string;
-  why?: string;
-}
-
-function parseCues(raw: string): Cue[] | null {
-  try {
-    const value = JSON.parse(raw) as { cues?: Cue[] };
-    return Array.isArray(value.cues) ? value.cues : null;
-  } catch {
-    return null;
-  }
-}
-
-interface Citation {
-  documentName?: string;
-  text?: string;
-}
-
-function parseCitations(raw: string): Citation[] {
-  try {
-    const value = JSON.parse(raw) as unknown;
-    if (!Array.isArray(value)) return [];
-    return value.filter((item): item is Citation => Boolean(item && typeof item === "object"));
-  } catch {
-    return [];
-  }
-}
 
 export default async function SessionPage({
   params,
@@ -60,6 +36,9 @@ export default async function SessionPage({
         .find((value) => value !== null) ?? null
     : null;
 
+  const lines = transcriptLines(session.messages, session.mode);
+  const hasTranscript = lines.length > 0;
+
   return (
     <div>
       <div className="page-head">
@@ -77,12 +56,12 @@ export default async function SessionPage({
           </p>
         </div>
         <div className="page-actions">
-          <a
-            className="btn secondary small"
-            href={`/api/sessions/${session.id}/transcript`}
-          >
-            Download transcript
-          </a>
+          {hasTranscript && (
+            <DownloadTranscriptButton
+              fileName={transcriptFileName(session.title, session.createdAt)}
+              lines={lines}
+            />
+          )}
           <form action={deleteSession}>
             <input type="hidden" name="id" value={session.id} />
             <button className="btn danger small" type="submit">
@@ -130,8 +109,8 @@ export default async function SessionPage({
           {session.messages.length === 0 && (
             <Panel>
               <EmptyState>
-                This call has no transcript. Start a new call and speak, or type
-                the client&apos;s lines.
+                Transcript not yet available. Start a new call and speak, or
+                type the client&apos;s lines.
               </EmptyState>
             </Panel>
           )}
@@ -176,8 +155,8 @@ export default async function SessionPage({
           <div className="thread">
             {session.messages.length === 0 && (
               <EmptyState>
-                Ask the first question. Answers are grounded in your uploaded
-                files.
+                Transcript not yet available. Ask the first question — answers
+                are grounded in your uploaded files.
               </EmptyState>
             )}
             {session.messages.map((message) => {
