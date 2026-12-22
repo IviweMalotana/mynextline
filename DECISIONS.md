@@ -80,6 +80,16 @@ hold rather than a second integration. Prices are described as VAT-inclusive
 across marketing, terms, billing and receipts, which is the current commercial
 position even before VAT registration.
 
+## "Save my playbook", not "Save playbook"
+
+The playbook save button reads "Save my playbook" (REQ-001). Scope is the label
+only: the same `savePlaybook` action, form payload and upsert run as before, and
+the accessible name comes from the visible text so no `aria-label` was added.
+The button row wraps so the longer label is readable at small widths without
+shrinking the tap target. Other playbook wording ("Reset to default", "The
+default playbook", the "Saved" badge) refers to different actions and was left
+alone.
+
 ## What is deliberately not here
 
 - No CRM, chatbot, or recorder surface. One job: the next line.

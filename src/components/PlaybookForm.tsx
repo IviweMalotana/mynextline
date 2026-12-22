@@ -8,7 +8,7 @@ function SaveButton() {
   const { pending } = useFormStatus();
   return (
     <button className="btn" type="submit" disabled={pending}>
-      {pending ? "Saving…" : "Save playbook"}
+      {pending ? "Saving…" : "Save my playbook"}
     </button>
   );
 }
@@ -43,7 +43,7 @@ export function PlaybookForm({
             style={{ width: "100%", fontFamily: "inherit", lineHeight: 1.55 }}
           />
           {state?.error && <div className="error">{state.error}</div>}
-          <div className="row" style={{ gap: 10, marginTop: 12 }}>
+          <div className="row" style={{ gap: 10, marginTop: 12, flexWrap: "wrap" }}>
             <SaveButton />
             <button
               className="btn secondary"
