@@ -4,17 +4,35 @@ import { db } from "@/lib/db";
 import { logout } from "@/app/actions/auth";
 import { DeleteWorkspaceForm } from "./DeleteWorkspaceForm";
 import { ChangePasswordForm } from "./ChangePasswordForm";
+import { TeamInvites } from "./TeamInvites";
 import { Badge, InfoRow, PageHead, Panel } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
 export default async function SettingsPage() {
   const user = await requireUser();
-  const [documents, chunks, sessions] = await Promise.all([
+  const [documents, chunks, sessions, membership] = await Promise.all([
     db.document.count({ where: { companyId: user.companyId } }),
     db.documentChunk.count({ where: { companyId: user.companyId } }),
     db.session.count({ where: { companyId: user.companyId } }),
+    db.membership.findUnique({
+      where: {
+        userId_companyId: { userId: user.id, companyId: user.companyId },
+      },
+      select: { role: true },
+    }),
   ]);
+
+  const isAdmin =
+    membership?.role === "OWNER" || membership?.role === "ADMIN";
+
+  const invites = isAdmin
+    ? await db.invite.findMany({
+        where: { companyId: user.companyId, status: "pending" },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, email: true, role: true, createdAt: true },
+      })
+    : [];
 
   return (
     <div>
@@ -40,6 +58,26 @@ export default async function SettingsPage() {
           subtitle={`${user.email} · Owner`}
         />
       </Panel>
+
+      {isAdmin ? (
+        <Panel
+          title="Team invites"
+          meta={
+            <Badge>
+              {invites.length === 1 ? "1 pending" : `${invites.length} pending`}
+            </Badge>
+          }
+        >
+          <TeamInvites
+            invites={invites.map((invite) => ({
+              id: invite.id,
+              email: invite.email,
+              role: invite.role,
+              createdAt: invite.createdAt.toISOString(),
+            }))}
+          />
+        </Panel>
+      ) : null}
 
       <Panel
         title="Sources"

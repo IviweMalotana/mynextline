@@ -51,6 +51,7 @@ model Company {
   usage     UsageEvent[]
   credits   MinuteCredit[]
   payments  Payment[]
+  invites Invite[]
 }
 
 /// One successful Paystack charge. Kept so a refund can be issued without
@@ -277,4 +278,21 @@ model Message {
   createdAt DateTime @default(now())
 
   @@index([sessionId])
+}
+
+model Invite {
+  id             String    @id @default(cuid())
+  companyId      String
+  company        Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  email          String
+  role           String    @default("MEMBER") // ADMIN | MEMBER
+  status         String    @default("pending") // pending | accepted | revoked
+  pendingKey     String?   @unique
+  token          String?   @unique
+  invitedByEmail String?
+  createdAt      DateTime  @default(now())
+  revokedAt      DateTime?
+
+  @@index([companyId, status])
+  @@index([companyId, email])
 }
