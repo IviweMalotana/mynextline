@@ -14,20 +14,28 @@ function SaveButton() {
 }
 
 export function PlaybookForm({
+  playbookId,
+  name,
   content,
   defaultContent,
+  isDefault,
 }: {
+  playbookId: string;
+  name: string;
   content: string;
   defaultContent: string;
+  isDefault?: boolean;
 }) {
   const [state, action] = useActionState<PlaybookState, FormData>(savePlaybook, undefined);
+  const showReset = isDefault ?? name === "Default Playbook";
 
   return (
     <form action={action}>
+      <input type="hidden" name="playbookId" value={playbookId} />
       <div className="panel">
         <div className="panel-head">
           <div>
-            <h2>Coaching playbook</h2>
+            <h2>{name}</h2>
             <p className="small muted">
               The coach reads this on every turn. Keep it short enough to remember.
             </p>
@@ -45,14 +53,16 @@ export function PlaybookForm({
           {state?.error && <div className="error">{state.error}</div>}
           <div className="row" style={{ gap: 10, marginTop: 12 }}>
             <SaveButton />
-            <button
-              className="btn secondary"
-              type="submit"
-              formAction={resetPlaybook}
-              formNoValidate
-            >
-              Reset to default
-            </button>
+            {showReset && (
+              <button
+                className="btn secondary"
+                type="submit"
+                formAction={resetPlaybook}
+                formNoValidate
+              >
+                Reset to default
+              </button>
+            )}
           </div>
         </div>
       </div>

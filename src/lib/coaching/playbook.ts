@@ -66,11 +66,199 @@ you understand the problem.
 - Under 25 words per suggested line.
 - If the client is upset, acknowledge it before asking another question.`;
 
-export async function ensurePlaybook(companyId: string): Promise<string> {
-  const existing = await db.playbook.findUnique({ where: { companyId } });
-  if (existing) return existing.content;
-  const created = await db.playbook.create({
-    data: { companyId, content: DEFAULT_PLAYBOOK },
+export const DEFAULT_PLAYBOOK_NAME = "Default Playbook";
+export const COPY_NAME_PREFIX = "Copy of ";
+
+export const MAX_PLAYBOOK_CONTENT = 30000;
+const MAX_DUPLICATE_ATTEMPTS = 5;
+
+export interface PlaybookRecord {
+  id: string;
+  companyId: string;
+  name: string;
+  isDefault: boolean;
+  content: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/**
+ * Derives the next copy name: "Copy of Default Playbook", then
+ * "Copy of Default Playbook (2)", "(3)", and so on, skipping any name that is
+ * already taken so two copies can never collide.
+ */
+export function nextCopyName(
+  existingNames: string[],
+  sourceName: string = DEFAULT_PLAYBOOK_NAME
+): string {
+  const base = `${COPY_NAME_PREFIX}${sourceName || DEFAULT_PLAYBOOK_NAME}`;
+  const taken = new Set(existingNames);
+  if (!taken.has(base)) return base;
+  let n = 2;
+  while (taken.has(`${base} (${n})`)) n += 1;
+  return `${base} (${n})`;
+}
+
+function isRetryableError(err: unknown): boolean {
+  if (typeof err === "object" && err !== null) {
+    const code = (err as { code?: unknown }).code;
+    if (
+      typeof code === "string" &&
+      ["P1008", "P2002", "P2028", "P2034"].includes(code)
+    ) {
+      return true;
+    }
+    const message = (err as { message?: unknown }).message;
+    if (typeof message === "string" && /unique|locked|busy|conflict/i.test(message)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+async function findDefaultPlaybook(companyId: string): Promise<PlaybookRecord | null> {
+  return db.playbook.findFirst({
+    where: { companyId, isDefault: true },
+    orderBy: { createdAt: "asc" },
   });
-  return created.content;
+}
+
+/**
+ * Returns the company's default playbook, creating it from the seeded content
+ * when it does not exist yet.
+ */
+export async function getDefaultPlaybook(companyId: string): Promise<PlaybookRecord> {
+  const existing = await findDefaultPlaybook(companyId);
+  if (existing) return existing;
+
+  const created = await db.playbook.create({
+    data: {
+      companyId,
+      name: DEFAULT_PLAYBOOK_NAME,
+      content: DEFAULT_PLAYBOOK,
+      isDefault: true,
+    },
+  });
+
+  const first = await findDefaultPlaybook(companyId);
+  if (first && first.id !== created.id) {
+    await db.playbook.delete({ where: { id: created.id } }).catch(() => undefined);
+    return first;
+  }
+  return created;
+}
+
+/**
+ * All playbooks for a company: the default first, then copies in creation order.
+ */
+export async function listPlaybooks(companyId: string): Promise<PlaybookRecord[]> {
+  await getDefaultPlaybook(companyId);
+  return db.playbook.findMany({
+    where: { companyId },
+    orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }],
+  });
+}
+
+/**
+ * Looks up a single playbook inside the company. Returns null when the id does
+ * not belong to this company, so callers cannot reach another workspace's row.
+ */
+export async function getPlaybookById(
+  companyId: string,
+  playbookId: string
+): Promise<PlaybookRecord | null> {
+  if (!playbookId) return null;
+  return db.playbook.findFirst({ where: { id: playbookId, companyId } });
+}
+
+/**
+ * Updates the content of exactly one playbook owned by the company. Other
+ * playbooks (including the default) are never touched.
+ */
+export async function updatePlaybookContent(
+  companyId: string,
+  playbookId: string,
+  content: string
+): Promise<PlaybookRecord | null> {
+  if (!playbookId) return null;
+  const result = await db.playbook.updateMany({
+    where: { id: playbookId, companyId },
+    data: { content: content.slice(0, MAX_PLAYBOOK_CONTENT) },
+  });
+  if (result.count === 0) return null;
+  return getPlaybookById(companyId, playbookId);
+}
+
+/**
+ * Creates an independent, collision-safe copy of the company's default
+ * playbook. The source row is only ever read; the copy stores its own content
+ * string and is never marked as the default.
+ */
+export async function duplicateDefaultPlaybook(
+  companyId: string
+): Promise<PlaybookRecord> {
+  const source = await getDefaultPlaybook(companyId);
+  const sourceName = source.name || DEFAULT_PLAYBOOK_NAME;
+  const sourceContent = source.content;
+
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt < MAX_DUPLICATE_ATTEMPTS; attempt += 1) {
+    try {
+      return await db.$transaction(async (tx) => {
+        const rows = await tx.playbook.findMany({
+          where: { companyId },
+          select: { name: true },
+        });
+        const name = nextCopyName(
+          rows.map((row) => row.name),
+          sourceName
+        );
+        return tx.playbook.create({
+          data: {
+            companyId,
+            name,
+            content: sourceContent,
+            isDefault: false,
+          },
+        });
+      });
+    } catch (err) {
+      lastError = err;
+      if (attempt === MAX_DUPLICATE_ATTEMPTS - 1 || !isRetryableError(err)) {
+        throw err;
+      }
+    }
+  }
+  throw lastError instanceof Error
+    ? lastError
+    : new Error("Could not duplicate the default playbook.");
+}
+
+export async function ensurePlaybook(companyId: string): Promise<string> {
+  const existing = await findDefaultPlaybook(companyId);
+  if (existing) return existing.content;
+
+  const fallback = await db.playbook.findFirst({
+    where: { companyId },
+    orderBy: { createdAt: "asc" },
+  });
+  if (fallback) return fallback.content;
+
+  try {
+    const created = await db.playbook.create({
+      data: {
+        companyId,
+        name: DEFAULT_PLAYBOOK_NAME,
+        content: DEFAULT_PLAYBOOK,
+        isDefault: true,
+      },
+    });
+    return created.content;
+  } catch {
+    const after = await db.playbook.findFirst({
+      where: { companyId },
+      orderBy: { createdAt: "asc" },
+    });
+    return after?.content ?? DEFAULT_PLAYBOOK;
+  }
 }

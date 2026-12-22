@@ -44,8 +44,9 @@ export default async function Dashboard() {
         take: 4,
         select: { id: true, name: true, chunkCount: true, createdAt: true },
       }),
-      db.playbook.findUnique({
-        where: { companyId: user.companyId },
+      db.playbook.findFirst({
+        where: { companyId: user.companyId, isDefault: true },
+        orderBy: { createdAt: "asc" },
         select: { content: true },
       }),
     ]);

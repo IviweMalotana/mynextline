@@ -47,7 +47,7 @@ model Company {
   documents Document[]
   chunks    DocumentChunk[]
   sessions  Session[]
-  playbook  Playbook?
+  playbooks Playbook[]
   usage     UsageEvent[]
   credits   MinuteCredit[]
   payments  Payment[]
@@ -191,11 +191,14 @@ model Membership {
 // editable by the owner; read on every coaching turn.
 model Playbook {
   id        String   @id @default(cuid())
-  companyId String   @unique
+  companyId String
   company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
   content   String   @default("")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  name String @default("Default Playbook")
+  isDefault Boolean @default(false)
+  @@unique([companyId, name])
 }
 
 // Every paid call is recorded so the owner can see minutes, tokens and the
