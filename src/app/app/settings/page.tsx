@@ -57,7 +57,7 @@ export default async function SettingsPage() {
       <Panel title="Session">
         <form action={logout}>
           <button className="btn secondary" type="submit">
-            Sign out
+            Log out
           </button>
         </form>
       </Panel>

@@ -97,7 +97,7 @@ export function Sidebar({
         </Link>
         <form action={logout}>
           <button className="btn sidebar-signout" type="submit">
-            Sign out
+            Log out
           </button>
         </form>
       </div>
