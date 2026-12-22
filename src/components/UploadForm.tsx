@@ -30,7 +30,7 @@ export function UploadForm() {
         required
       />
       <div style={{ marginTop: 14 }}>
-        <SubmitButton pendingText="Reading the file...">Upload and index</SubmitButton>
+        <SubmitButton pendingText="Reading the file...">Upload files</SubmitButton>
       </div>
       {state?.error && <div className="upload-status error">{state.error}</div>}
       {state?.ok && (
