@@ -32,7 +32,7 @@ export default async function SessionsPage() {
   return (
     <div>
       <PageHead
-        title="Calls"
+        title="Coaching history"
         description="Every coached call and every customer question, with the answers you were given."
         action={
           <Link href="/app/coach" className="btn">
