@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/guards";
 import { db } from "@/lib/db";
 import { AskForm } from "@/components/AskForm";
+import { DownloadTranscriptButton } from "@/components/DownloadTranscriptButton";
 import { deleteSession } from "@/app/actions/sessions";
 import { parseRecap } from "@/lib/coaching/recap";
 import { Badge, EmptyState, Panel } from "@/components/ui";
@@ -54,6 +55,7 @@ export default async function SessionPage({
   if (!session) notFound();
 
   const isCoach = session.mode === "coach";
+  const hasTranscript = session.messages.length > 0;
   const recap = isCoach
     ? session.messages
         .map((message) => (message.role === "recap" ? parseRecap(message.content) : null))
@@ -77,12 +79,18 @@ export default async function SessionPage({
           </p>
         </div>
         <div className="page-actions">
-          <a
-            className="btn secondary small"
-            href={`/api/sessions/${session.id}/transcript`}
-          >
-            Download transcript
-          </a>
+          {hasTranscript ? (
+            <DownloadTranscriptButton sessionId={session.id} />
+          ) : (
+            <button
+              className="btn secondary small"
+              type="button"
+              disabled
+              title="No transcript yet"
+            >
+              Download transcript
+            </button>
+          )}
           <form action={deleteSession}>
             <input type="hidden" name="id" value={session.id} />
             <button className="btn danger small" type="submit">
