@@ -109,3 +109,13 @@ While moving it, a real bug surfaced: Node pools small Buffers, and pdf-parse
 passes the backing ArrayBuffer to pdf.js, so a one-page PDF below 8 KB produced
 "bad XRef entry". The worker copies into an exact-size array; `tests/files.test.ts`
 keeps a small generated PDF as the regression.
+
+## Playbook button says "Save changes" (PB-LABEL-01)
+
+The playbook editor saves in place, so "Save playbook" read like a create
+action. The label is now "Save changes" — hard-coded in
+`src/components/PlaybookForm.tsx`, since the app has no locale resource files
+and a single source language. This is a label-only change: the save handler,
+disabled state, position, styling and post-save messages are untouched, and no
+other screen's save button was altered. Verified by screen review at the sprint
+review; `tests/playbook-label.test.ts` guards the wording.
